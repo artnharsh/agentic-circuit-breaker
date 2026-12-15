@@ -40,6 +40,9 @@ def extract_token_usage(response: AIMessage) -> TokenUsage:
     if usage_meta and isinstance(usage_meta, dict):
         prompt = int(usage_meta.get("input_tokens", 0))
         completion = int(usage_meta.get("output_tokens", 0))
+        total = int(usage_meta.get("total_tokens", 0))
+        if total > prompt + completion:
+            completion = total - prompt
         return TokenUsage(prompt_tokens=prompt, completion_tokens=completion)
 
     # Fallback: try raw response_metadata (provider-specific)

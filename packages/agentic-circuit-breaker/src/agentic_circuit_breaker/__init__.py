@@ -19,6 +19,7 @@ from .types import (
     NodeReport,
     RunReport,
     SimilarityEvent,
+    StepEvent,
     TokenUsage,
 )
 from .verifier import HalfOpenVerifier, VerifierResult
@@ -36,6 +37,7 @@ __all__ = [
     "NodeTracker",
     "RunReport",
     "SimilarityEvent",
+    "StepEvent",
     "TokenUsage",
     "VerifierResult",
     "compute_cosine_similarity",

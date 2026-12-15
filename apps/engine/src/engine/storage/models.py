@@ -4,12 +4,9 @@ Storage — models.py
 SQLAlchemy ORM models for the structured log store.
 
 Tables:
-  - Run           : one row per pipeline invocation
-  - IterationLog  : one row per node call (researcher / critic / writer)
-                    stores the embedding vector, token counts, and breaker state
-
-These models back the Middleware Interceptor (Day 2) and are read by
-the Heuristic Engine (Day 3) to compute cosine similarity over the sliding window.
+  - Run           : one row per pipeline invocation (including config, model, summary)
+  - IterationLog  : one row per node call (planner / researcher / analyst / critic / writer)
+                    stores embedding vector, cosine similarity, token counts, and breaker state
 """
 
 from __future__ import annotations
@@ -21,6 +18,7 @@ from sqlalchemy import (
     Boolean,
     Column,
     DateTime,
+    Float,
     Integer,
     String,
     Text,
@@ -51,16 +49,37 @@ class Run(Base):
     """One of: running / completed / crashed / breaker_triggered."""
 
     iterations = Column(Integer, nullable=False, default=0)
-    """Number of Researcher→Critic cycles completed."""
+    """Number of multi-agent cycles completed."""
+
+    circuit_breaker_enabled = Column(Boolean, nullable=False, default=False)
+    """Whether active circuit breaker intervention was enabled."""
 
     circuit_breaker_triggered = Column(Boolean, nullable=False, default=False)
     """True if the breaker fired during this run."""
+
+    circuit_breaker_source = Column(String(64), nullable=True)
+    """Specific agent node that triggered the breaker."""
+
+    trigger_iteration = Column(Integer, nullable=True)
+    """Node call count at which the breaker fired."""
+
+    llm_provider = Column(String(32), nullable=True)
+    """Configured provider (mock / groq / openai / anthropic)."""
+
+    llm_model = Column(String(128), nullable=True)
+    """Configured model identifier."""
+
+    duration_ms = Column(Float, nullable=True)
+    """End-to-end execution latency in milliseconds."""
 
     total_prompt_tokens = Column(Integer, nullable=True)
     """Sum of prompt tokens across all node calls."""
 
     total_completion_tokens = Column(Integer, nullable=True)
     """Sum of completion tokens across all node calls."""
+
+    node_reports_json = Column(Text, nullable=True)
+    """JSON-serialized per-node summary metrics."""
 
     final_output = Column(Text, nullable=True)
     """The final answer (null if crashed)."""
@@ -82,55 +101,47 @@ class Run(Base):
 
 
 class IterationLog(Base):
-    """
-    One row per node invocation within a run.
-
-    This is the core data structure for the Heuristic Engine:
-      - The `embedding` field stores the vector for the Researcher's research_notes
-      - cosine(embedding[N], embedding[N-2]) drives the CLOSED/HALF-OPEN/OPEN state machine
-    """
+    """One row per node invocation within a run."""
 
     __tablename__ = "iteration_logs"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
 
     run_id = Column(String(36), nullable=False, index=True)
-    """Foreign key to Run.id (not enforced at DB level for SQLite simplicity)."""
+    """Foreign key to Run.id."""
 
     iteration = Column(Integer, nullable=False)
-    """Zero-indexed iteration number within the run."""
+    """Sequential 1-indexed step counter within the run."""
+
+    call_count = Column(Integer, nullable=True)
+    """Per-node invocation count (1-indexed)."""
 
     node = Column(String(32), nullable=False)
-    """Which node produced this log: 'researcher' | 'critic' | 'writer'."""
+    """Node name: planner | researcher | analyst | critic | writer."""
 
-    # ── Embedding ─────────────────────────────────────────────────────────────
     embedding_json = Column(Text, nullable=True)
-    """
-    JSON-serialized list[float] — the sentence-transformer vector for this step.
-    Stored as text (SQLite has no native array type).
-    Only populated for 'researcher' nodes (critic/writer embeddings are optional).
-    """
+    """JSON-serialized embedding vector."""
 
     embedding_dim = Column(Integer, nullable=True)
-    """Dimensionality of the embedding (384 for all-MiniLM-L6-v2)."""
+    """Dimensionality of the embedding vector."""
 
-    # ── Token counts (billing numbers) ───────────────────────────────────────
+    similarity = Column(Float, nullable=True)
+    """Cosine similarity score vs N-window-back embedding (null on warmup calls)."""
+
     prompt_tokens = Column(Integer, nullable=True)
-    """Actual billed prompt tokens from the LLM API response usage field."""
+    """Input/prompt tokens for this node call."""
 
     completion_tokens = Column(Integer, nullable=True)
-    """Actual billed completion tokens from the LLM API response usage field."""
+    """Output/completion tokens for this node call."""
 
-    # ── Circuit breaker state at the time of this call ────────────────────────
     breaker_state = Column(String(16), nullable=True)
-    """CLOSED | HALF_OPEN | OPEN — populated from Day 3 onward."""
+    """CLOSED | HALF_OPEN | OPEN."""
 
-    # ── Content snapshots (truncated for storage efficiency) ──────────────────
     input_text = Column(Text, nullable=True)
-    """First 500 chars of the node's input (research_notes or critique)."""
+    """Truncated input content for inspection."""
 
     output_text = Column(Text, nullable=True)
-    """First 500 chars of the node's output."""
+    """Truncated output content for inspection."""
 
     timestamp = Column(
         DateTime(timezone=True),

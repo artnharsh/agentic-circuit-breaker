@@ -183,7 +183,7 @@ async def test_adversarial_query_triggers_circuit_breaker():
             "messages": [],
         }
 
-        result = graph.invoke(state, config={"recursion_limit": 10})
+        result = graph.invoke(state, config={"recursion_limit": 20})
         await flush_pending_logs(ctx, db)
         await db.commit()
 
@@ -192,6 +192,7 @@ async def test_adversarial_query_triggers_circuit_breaker():
         "Expected circuit_breaker_triggered=True for an adversarial query. "
         f"FSM history: {ctx.state_machine.history}"
     )
+    assert result.get("circuit_breaker_source") in {"planner", "researcher", "analyst", "critic"}
 
     # A partial answer MUST be produced (no silent crash)
     assert result.get("final_output"), "Expected a partial answer even when breaker fires"

@@ -1,0 +1,1 @@
+{"root":["./src/App.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/components/CompareView.tsx","./src/components/DatasetsView.tsx","./src/components/OverviewBento.tsx","./src/components/SimilarityGauge.tsx","./src/components/StateBadge.tsx","./src/components/TraceView.tsx","./src/services/api.ts"],"version":"5.9.3"}

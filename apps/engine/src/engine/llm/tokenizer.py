@@ -25,8 +25,15 @@ def count_tokens(text: str) -> int:
     settings = get_settings()
     provider = settings.llm_provider.lower()
 
-    if provider == "openai":
-        return _count_openai_tokens(text, settings.openai_model)
+    if provider in ("openai", "groq", "gemini"):
+        model = (
+            settings.gemini_model
+            if provider == "gemini"
+            else settings.groq_model
+            if provider == "groq"
+            else settings.openai_model
+        )
+        return _count_openai_tokens(text, model)
     elif provider == "anthropic":
         return _count_anthropic_tokens(text)
     else:
@@ -39,7 +46,7 @@ def _count_openai_tokens(text: str, model: str) -> int:
     try:
         enc = _get_tiktoken_encoder(model)
         return len(enc.encode(text))
-    except Exception:
+    except Exception:  # noqa: BLE001
         return max(1, len(text) // 4)
 
 
@@ -68,5 +75,5 @@ def _count_anthropic_tokens(text: str) -> int:
             messages=[{"role": "user", "content": text}],
         )
         return response.input_tokens
-    except Exception:
+    except Exception:  # noqa: BLE001
         return max(1, len(text) // 4)

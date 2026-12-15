@@ -41,9 +41,11 @@ class CircuitBreakerStateMachine:
         self,
         half_open_threshold: float = 0.85,
         open_threshold: float = 0.95,
+        enable_half_open: bool = True,
     ) -> None:
         self._half_open_threshold = half_open_threshold
         self._open_threshold = open_threshold
+        self._enable_half_open = enable_half_open
         self._state: BreakerState = BreakerState.CLOSED
         self._history: list[tuple[float, BreakerState]] = []
 
@@ -83,7 +85,10 @@ class CircuitBreakerStateMachine:
             self._state = BreakerState.OPEN
 
         elif similarity >= self._half_open_threshold:
-            if self._state == BreakerState.CLOSED:
+            if not self._enable_half_open:
+                # Ablation mode: skip HALF_OPEN warning and trip directly to OPEN
+                self._state = BreakerState.OPEN
+            elif self._state == BreakerState.CLOSED:
                 # First sign of thrashing → HALF_OPEN (one warning)
                 self._state = BreakerState.HALF_OPEN
             elif self._state == BreakerState.HALF_OPEN:

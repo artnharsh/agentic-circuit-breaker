@@ -2,6 +2,8 @@
 LLM client factory.
 
 Returns a LangChain-compatible chat model based on LLM_PROVIDER config:
+  - "gemini"    → ChatOpenAI pointed at Google Gemini OpenAI-compatible API
+  - "groq"      → ChatOpenAI pointed at Groq OpenAI-compatible API (llama-3.3-70b-versatile)
   - "openai"    → ChatOpenAI (gpt-4o-mini by default)
   - "anthropic" → ChatAnthropic (claude-haiku by default)
   - "mock"      → MockChatModel (deterministic, zero API cost — default for dev)
@@ -115,6 +117,10 @@ class MockChatModel(BaseChatModel):
 
     model_name: str = "mock"
 
+    def bind_tools(self, tools: Any, **kwargs: Any) -> MockChatModel:
+        """Return self for compatibility with tool-calling agent nodes."""
+        return self
+
     # ── Researcher: success responses (used when corpus has relevant content) ──
     _researcher_success_template: str = (
         "Based on the corpus retrieval, I found relevant information about this topic.\n\n"
@@ -201,15 +207,70 @@ class MockChatModel(BaseChatModel):
             elif msg.type == "human":
                 human_content = str(msg.content)
 
-        # Use unambiguous role detection — check "you are a X agent" pattern
-        if "you are a researcher agent" in system_content:
+        # Use unambiguous role detection — check "you are a/an X agent" pattern
+        if "you are a planner agent" in system_content:
+            return self._planner_response(human_content)
+        elif "you are a researcher agent" in system_content:
             return self._researcher_response(human_content)
+        elif "you are an analyst agent" in system_content:
+            return self._analyst_response(human_content)
         elif "you are a critic agent" in system_content:
             return self._critic_response(human_content)
         elif "you are a writer agent" in system_content:
             return self._writer_response(system_content, human_content)
         else:
             return "I have processed your request and generated a response."
+
+    def _planner_response(self, human_content: str) -> str:
+        """Return a structured sub-query plan for the Researcher."""
+        query = "the user query"
+        for line in human_content.splitlines():
+            if line.strip().lower().startswith("query:"):
+                query = line.split(":", 1)[1].strip()
+                break
+        if _is_adversarial(human_content):
+            if "iteration 1" in human_content.lower():
+                return (
+                    f"PLAN: Re-query corpus using alternative terminology and sector indexes.\n"
+                    f"SUB_QUERY_1: {query[:90]} national dataset breakdown\n"
+                    "STRATEGY: Inspect secondary documentation for quantitative tables."
+                )
+            if "iteration 2" in human_content.lower():
+                return (
+                    "PLAN: Verify whether raw statistical appendices or footnotes exist.\n"
+                    "SUB_QUERY_1: statistical tables and country appendices\n"
+                    "STRATEGY: Audit available corpus headings via source inventory."
+                )
+            return (
+                f"PLAN: Search the knowledge base for exact figures requested in: {query}\n"
+                f"SUB_QUERY_1: {query}\n"
+                "STRATEGY: Check all available corpus documents for quantitative breakdown."
+            )
+        return (
+            f"PLAN: Retrieve core facts from the knowledge base to answer: {query}\n"
+            f"SUB_QUERY_1: {query}\n"
+            "STRATEGY: Synthesize retrieved corpus passages and verify key details."
+        )
+
+    def _analyst_response(self, human_content: str) -> str:
+        """Cross-check retrieved notes against the query requirements."""
+        lower = human_content.lower()
+        failure_phrases = (
+            "corpus does not contain",
+            "lack the exact figures",
+            "cannot provide",
+            "cannot supply",
+            "no_results",
+        )
+        if any(phrase in lower for phrase in failure_phrases) or _is_adversarial(human_content):
+            return (
+                "VERIFICATION: INCOMPLETE. The retrieved evidence lacks the exact "
+                "quantitative granularity requested by the query. Missing specific figures."
+            )
+        return (
+            "VERIFICATION: SUFFICIENT. The retrieved evidence covers the key concepts "
+            "and factual details needed to answer the query accurately."
+        )
 
     def _writer_response(self, system_content: str, human_content: str) -> str:
         """
@@ -428,20 +489,83 @@ class MockChatModel(BaseChatModel):
 # ── Real LLM Factories ────────────────────────────────────────────────────────
 
 
+def _build_gemini_llm() -> BaseChatModel:
+    settings = get_settings()
+    api_key = settings.gemini_api_key or settings.google_api_key or settings.openai_api_key
+    if not api_key:
+        raise ValueError(
+            "LLM_PROVIDER=gemini but GEMINI_API_KEY (or GOOGLE_API_KEY) is not set. "
+            "Add GEMINI_API_KEY=... to your .env or use LLM_PROVIDER=mock."
+        )
+    try:
+        from langchain_google_genai import ChatGoogleGenerativeAI
+
+        kwargs: dict[str, Any] = {
+            "model": settings.gemini_model,
+            "google_api_key": api_key,
+            "temperature": settings.llm_temperature,
+            "max_output_tokens": max(settings.llm_max_tokens, 2048),
+            "max_retries": 6,
+            "timeout": 60,
+        }
+        return ChatGoogleGenerativeAI(**kwargs)
+    except ImportError:
+        from langchain_openai import ChatOpenAI
+
+        fallback_kwargs: dict[str, Any] = {
+            "model": settings.gemini_model,
+            "api_key": api_key,
+            "base_url": settings.gemini_base_url,
+            "temperature": settings.llm_temperature,
+            "max_tokens": max(settings.llm_max_tokens, 2048),
+            "max_retries": 6,
+            "timeout": 60,
+        }
+        return ChatOpenAI(**fallback_kwargs)
+
+
+def _build_groq_llm() -> BaseChatModel:
+    from langchain_openai import ChatOpenAI
+
+    settings = get_settings()
+    api_key = settings.groq_api_key or settings.openai_api_key
+    if not api_key:
+        raise ValueError(
+            "LLM_PROVIDER=groq but GROQ_API_KEY (or OPENAI_API_KEY) is not set. "
+            "Add GROQ_API_KEY=gsk_... to your .env or use LLM_PROVIDER=mock."
+        )
+    return ChatOpenAI(
+        model=settings.groq_model,
+        api_key=api_key,
+        base_url=settings.groq_base_url,
+        temperature=settings.llm_temperature,
+        max_tokens=settings.llm_max_tokens,
+        max_retries=3,
+        timeout=60,
+    )
+
+
 def _build_openai_llm() -> BaseChatModel:
     from langchain_openai import ChatOpenAI
 
     settings = get_settings()
-    if not settings.openai_api_key:
+    api_key = settings.openai_api_key or ("dummy-key" if settings.openai_base_url else "")
+    if not api_key:
         raise ValueError(
             "LLM_PROVIDER=openai but OPENAI_API_KEY is not set. "
             "Add it to your .env or use LLM_PROVIDER=mock for development."
         )
-    return ChatOpenAI(
-        model=settings.openai_model,
-        api_key=settings.openai_api_key,  # type: ignore[arg-type]
-        temperature=0.7,
-    )
+    kwargs: dict = {
+        "model": settings.openai_model,
+        "api_key": api_key,
+        "temperature": settings.llm_temperature,
+        "max_tokens": settings.llm_max_tokens,
+        "max_retries": 3,
+        "timeout": 60,
+    }
+    if settings.openai_base_url:
+        kwargs["base_url"] = settings.openai_base_url
+    return ChatOpenAI(**kwargs)
 
 
 def _build_anthropic_llm() -> BaseChatModel:
@@ -456,12 +580,31 @@ def _build_anthropic_llm() -> BaseChatModel:
     return ChatAnthropic(
         model=settings.anthropic_model,
         api_key=settings.anthropic_api_key,  # type: ignore[arg-type]
-        temperature=0.7,
+        temperature=settings.llm_temperature,
         max_tokens=1024,
     )
 
 
 # ── Public API ────────────────────────────────────────────────────────────────
+
+
+def extract_message_text(response: BaseMessage) -> str:
+    """Extract clean plain text from string or structured content-block responses (e.g. Gemini)."""
+    content = getattr(response, "content", "")
+    if isinstance(content, str):
+        return content.strip()
+    if isinstance(content, list):
+        parts: list[str] = []
+        for block in content:
+            if isinstance(block, dict):
+                if block.get("type") == "text" and isinstance(block.get("text"), str):
+                    txt = block["text"].strip()
+                    if txt:
+                        parts.append(txt)
+            elif isinstance(block, str) and block.strip():
+                parts.append(block.strip())
+        return "\n".join(parts).strip()
+    return str(content).strip()
 
 
 @lru_cache(maxsize=1)
@@ -470,6 +613,8 @@ def get_llm() -> BaseChatModel:
     Return the cached LLM singleton based on LLM_PROVIDER config.
 
     - "mock"      → MockChatModel (default, free)
+    - "gemini"    → ChatOpenAI against Google Gemini API
+    - "groq"      → ChatOpenAI against Groq free-tier API
     - "openai"    → ChatOpenAI
     - "anthropic" → ChatAnthropic
     """
@@ -478,11 +623,15 @@ def get_llm() -> BaseChatModel:
 
     if provider == "mock":
         return MockChatModel()
+    elif provider == "gemini":
+        return _build_gemini_llm()
+    elif provider == "groq":
+        return _build_groq_llm()
     elif provider == "openai":
         return _build_openai_llm()
     elif provider == "anthropic":
         return _build_anthropic_llm()
     else:
         raise ValueError(
-            f"Unknown LLM_PROVIDER: '{provider}'. Must be one of: 'mock', 'openai', 'anthropic'."
+            f"Unknown LLM_PROVIDER: '{provider}'. Must be one of: 'mock', 'gemini', 'groq', 'openai', 'anthropic'."
         )

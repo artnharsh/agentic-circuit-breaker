@@ -10,6 +10,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from .types import StepEvent
+
 
 @dataclass
 class BreakerConfig:
@@ -53,8 +55,9 @@ class BreakerConfig:
     """What to do when the breaker fires (OPEN state).
     
     Built-in strategies:
-      - "flag"  — inject circuit_breaker_triggered=True into node output (default)
-      - "abort" — raise CircuitBreakerTripped exception
+      - "flag"    — inject circuit_breaker_triggered=True into node output (default)
+      - "abort"   — raise CircuitBreakerTripped exception
+      - "observe" — shadow mode: log FSM & StepEvents without intervening
     
     Custom:
       - callable(state: dict, result: dict, node_name: str) -> dict
@@ -80,6 +83,15 @@ class BreakerConfig:
     """Optional hard cap on iterations. If set, the breaker fires after this
     many calls to ANY watched node, regardless of similarity. None = no cap."""
 
+    detection_mode: str = "semantic"
+    """Loop detection strategy: 'semantic' (cosine embeddings) or 'exact_match' (normalized string cache)."""
+
+    enable_half_open: bool = True
+    """Whether to use the 2-stage HALF_OPEN warning before OPEN (False = ablation mode)."""
+
+    on_step: Callable[[StepEvent], None] | None = None
+    """Optional real-time callback invoked after each watched node call."""
+
     def validate(self) -> None:
         """Raise ValueError if config is invalid."""
         if not 0.0 <= self.half_open_threshold <= 1.0:
@@ -95,7 +107,11 @@ class BreakerConfig:
             )
         if self.similarity_window < 1:
             raise ValueError(f"similarity_window must be >= 1, got {self.similarity_window}")
-        if isinstance(self.on_open, str) and self.on_open not in ("flag", "abort"):
+        if self.detection_mode not in ("semantic", "exact_match"):
             raise ValueError(
-                f"on_open must be 'flag', 'abort', or a callable, got {self.on_open!r}"
+                f"detection_mode must be 'semantic' or 'exact_match', got {self.detection_mode!r}"
+            )
+        if isinstance(self.on_open, str) and self.on_open not in ("flag", "abort", "observe"):
+            raise ValueError(
+                f"on_open must be 'flag', 'abort', 'observe', or a callable, got {self.on_open!r}"
             )

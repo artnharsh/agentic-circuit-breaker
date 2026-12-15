@@ -4,11 +4,14 @@ version = "0.1.0"
 description = "Agentic Circuit Breaker — core engine service"
 requires-python = ">=3.11"
 dependencies = [
+    # Core circuit breaker workspace package
+    "agentic-circuit-breaker",
     # Agent orchestration
     "langgraph>=0.2",
     "langchain-core>=0.3",
     "langchain-openai>=0.2",
     "langchain-anthropic>=0.2",
+    "langchain-google-genai>=2.1",
     # API layer
     "fastapi[standard]>=0.115",
     "uvicorn[standard]>=0.30",
@@ -24,6 +27,7 @@ dependencies = [
     "tiktoken>=0.7",
     # Utilities
     "numpy>=1.26",
+    "scipy>=1.11",
     "httpx>=0.27",
 ]
 

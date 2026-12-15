@@ -80,6 +80,38 @@ class SimilarityEvent:
 
 
 @dataclass
+class StepEvent:
+    """Real-time telemetry event emitted after each watched node call."""
+
+    node_name: str
+    call_count: int
+    similarity: float | None
+    breaker_state: BreakerState
+    token_usage: TokenUsage
+    input_text: str
+    output_text: str
+    embedding: list[float] | None
+    triggered: bool
+    timestamp: datetime
+
+    def to_dict(self) -> dict[str, object]:
+        """Serialize StepEvent (excluding the raw embedding vector) for JSON/SSE."""
+        return {
+            "node_name": self.node_name,
+            "call_count": self.call_count,
+            "similarity": round(self.similarity, 4) if self.similarity is not None else None,
+            "breaker_state": self.breaker_state.value,
+            "prompt_tokens": self.token_usage.prompt_tokens,
+            "completion_tokens": self.token_usage.completion_tokens,
+            "total_tokens": self.token_usage.total_tokens,
+            "input_text": self.input_text[:500],
+            "output_text": self.output_text[:500],
+            "triggered": self.triggered,
+            "timestamp": self.timestamp.isoformat(),
+        }
+
+
+@dataclass
 class NodeReport:
     """Per-node summary included in a RunReport."""
 
@@ -153,6 +185,46 @@ class RunReport:
             events.extend(report.similarity_history)
         events.sort(key=lambda e: e.timestamp)
         return events
+
+    def to_dict(self) -> dict[str, object]:
+        """Serialize RunReport into a JSON-compatible dictionary."""
+        return {
+            "breaker_triggered": self.breaker_triggered,
+            "triggered_by": self.triggered_by,
+            "trigger_iteration": self.trigger_iteration,
+            "thrashing_nodes": self.thrashing_nodes,
+            "total_tokens": {
+                "prompt_tokens": self.total_tokens.prompt_tokens,
+                "completion_tokens": self.total_tokens.completion_tokens,
+                "total_tokens": self.total_tokens.total_tokens,
+            },
+            "duration_ms": round(self.duration_ms, 2),
+            "node_reports": {
+                name: {
+                    "node_name": nr.node_name,
+                    "call_count": nr.call_count,
+                    "final_state": nr.final_state.value,
+                    "max_similarity": round(nr.max_similarity, 4),
+                    "is_thrashing": nr.is_thrashing,
+                    "token_usage": {
+                        "prompt_tokens": nr.token_usage.prompt_tokens,
+                        "completion_tokens": nr.token_usage.completion_tokens,
+                        "total_tokens": nr.token_usage.total_tokens,
+                    },
+                    "similarity_history": [
+                        {
+                            "iteration": ev.iteration,
+                            "similarity": round(ev.similarity, 4),
+                            "breaker_state": ev.breaker_state.value,
+                            "node_name": ev.node_name,
+                            "timestamp": ev.timestamp.isoformat(),
+                        }
+                        for ev in nr.similarity_history
+                    ],
+                }
+                for name, nr in self.node_reports.items()
+            },
+        }
 
     def summary(self) -> str:
         """Human-readable summary of the run."""

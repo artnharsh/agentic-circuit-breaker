@@ -1,14 +1,15 @@
 """
 Run Experiment Script — scripts/run_experiment.py.
 
-Batch runner that executes both baseline (unprotected) and treatment
-(circuit-breaker protected) configurations against a benchmark query set,
-logs detailed token counts and per-node localization, and outputs results.
+Batch runner that evaluates up to 3 experimental arms across benchmark queries
+(e.g. MuSiQue balanced answerable/unanswerable multi-hop dataset):
+  1. baseline         (use_circuit_breaker=False — unprotected recursion_limit)
+  2. exact_match      (use_circuit_breaker=True, detection_mode="exact_match")
+  3. circuit_breaker  (use_circuit_breaker=True, detection_mode="semantic")
 
 Usage:
-    python scripts/run_experiment.py --queries data/adversarial_queries/thrashing.jsonl
-    python scripts/run_experiment.py --queries data/adversarial_queries/normal.jsonl
-    python scripts/run_experiment.py --base-url http://localhost:8000
+    uv run python scripts/run_experiment.py --queries data/benchmarks/musique_eval.jsonl --delay 4
+    uv run python scripts/run_experiment.py --limit 6 --arms baseline,exact_match,circuit_breaker
 """
 
 from __future__ import annotations
@@ -19,13 +20,12 @@ import json
 import logging
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import httpx
 
-# Configure logging
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s | %(levelname)-8s | %(message)s",
@@ -33,35 +33,84 @@ logging.basicConfig(
 )
 logger = logging.getLogger("run_experiment")
 
+DEFAULT_ARMS = ("baseline", "exact_match", "circuit_breaker")
 
-async def run_single_query(
+
+async def run_arm(
     client: httpx.AsyncClient,
+    *,
     query: str,
-    use_circuit_breaker: bool,
+    arm: str,
+    context_docs: list[str] | None,
+    research_mode: str,
+    half_open: float | None,
+    open_thresh: float | None,
+    window: int | None,
+    disable_half_open: bool,
+    recursion_limit: int | None,
 ) -> dict[str, Any]:
-    """Execute a single query against /runs."""
-    start_time = time.perf_counter()
-    resp = await client.post(
-        "/runs",
-        json={"query": query, "use_circuit_breaker": use_circuit_breaker},
-        timeout=120.0,
-    )
-    duration_ms = (time.perf_counter() - start_time) * 1000.0
+    """Execute one query under a specific experimental arm."""
+    payload: dict[str, Any] = {
+        "query": query,
+        "research_mode": research_mode,
+        "enable_half_open": not disable_half_open,
+    }
+    if context_docs is not None:
+        payload["context_docs"] = context_docs
+    if half_open is not None:
+        payload["half_open_threshold"] = half_open
+    if open_thresh is not None:
+        payload["open_threshold"] = open_thresh
+    if window is not None:
+        payload["similarity_window"] = window
+    if recursion_limit is not None:
+        payload["recursion_limit"] = recursion_limit
+
+    if arm == "baseline":
+        payload["use_circuit_breaker"] = False
+        payload["detection_mode"] = "semantic"
+    elif arm == "exact_match":
+        payload["use_circuit_breaker"] = True
+        payload["detection_mode"] = "exact_match"
+    elif arm == "circuit_breaker":
+        payload["use_circuit_breaker"] = True
+        payload["detection_mode"] = "semantic"
+    else:
+        raise ValueError(f"Unknown arm: {arm}")
+
+    t0 = time.perf_counter()
+    resp = await client.post("/runs", json=payload, timeout=180.0)
+    wall_ms = (time.perf_counter() - t0) * 1000.0
 
     if resp.status_code != 200:
         return {
             "status": "error",
-            "error": f"HTTP {resp.status_code}: {resp.text}",
+            "error": f"HTTP {resp.status_code}: {resp.text[:300]}",
             "iterations": 0,
             "tokens_used": 0,
-            "duration_ms": duration_ms,
+            "prompt_tokens": 0,
+            "completion_tokens": 0,
+            "duration_ms": round(wall_ms, 2),
             "circuit_breaker_triggered": False,
             "circuit_breaker_source": None,
         }
 
     data = resp.json()
-    data["duration_ms"] = duration_ms
-    return data
+    return {
+        "run_id": data.get("run_id"),
+        "status": data.get("status"),
+        "iterations": data.get("iterations", 0),
+        "tokens_used": data.get("tokens_used") or 0,
+        "prompt_tokens": data.get("prompt_tokens", 0),
+        "completion_tokens": data.get("completion_tokens", 0),
+        "duration_ms": data.get("duration_ms") or round(wall_ms, 2),
+        "circuit_breaker_triggered": bool(data.get("circuit_breaker_triggered", False)),
+        "circuit_breaker_source": data.get("circuit_breaker_source"),
+        "trigger_iteration": data.get("trigger_iteration"),
+        "llm_provider": data.get("llm_provider"),
+        "llm_model": data.get("llm_model"),
+        "output_preview": (data.get("output") or "")[:300],
+    }
 
 
 async def main_async(args: argparse.Namespace) -> None:
@@ -70,19 +119,23 @@ async def main_async(args: argparse.Namespace) -> None:
         logger.error(f"Query file not found: {query_file}")
         sys.exit(1)
 
+    arms = [a.strip() for a in args.arms.split(",") if a.strip()]
+    for arm in arms:
+        if arm not in DEFAULT_ARMS:
+            logger.error(f"Invalid arm '{arm}'. Must be in {DEFAULT_ARMS}.")
+            sys.exit(1)
+
     queries: list[dict[str, Any]] = []
-    with open(query_file, "r", encoding="utf-8") as f:
-        for line in f:
-            line = line.strip()
-            if line:
-                queries.append(json.loads(line))
+    for line in query_file.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line:
+            queries.append(json.loads(line))
 
     if args.limit:
         queries = queries[: args.limit]
 
-    logger.info(f"Loaded {len(queries)} queries from {query_file}")
+    logger.info(f"Loaded {len(queries)} queries from {query_file} | Arms: {arms}")
 
-    # Set up client: remote HTTP or in-process ASGI
     if args.base_url:
         logger.info(f"Connecting to server at: {args.base_url}")
         client_cm = httpx.AsyncClient(base_url=args.base_url)
@@ -95,7 +148,7 @@ async def main_async(args: argparse.Namespace) -> None:
         transport = httpx.ASGITransport(app=app)
         client_cm = httpx.AsyncClient(transport=transport, base_url="http://test")
 
-    timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+    timestamp = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
     out_dir = Path("data")
     out_dir.mkdir(parents=True, exist_ok=True)
     out_path = (
@@ -109,125 +162,125 @@ async def main_async(args: argparse.Namespace) -> None:
 
     async with client_cm as client:
         for idx, item in enumerate(queries, 1):
-            query = item["query"]
-            label = item.get("label", "unknown")
-            logger.info(f"\n[{idx}/{len(queries)}] Query ({label}): {query[:70]}...")
+            query = str(item["query"])
+            answerable = item.get("answerable")
+            if answerable is None:
+                answerable = item.get("label", "thrashing") == "normal"
+            label = str(item.get("label") or ("normal" if answerable else "thrashing"))
+            context_docs = item.get("context_docs")
+            research_mode = args.research_mode or ("rag" if context_docs else "auto")
 
-            # 1. Baseline Run (No Circuit Breaker)
-            logger.info("  Running Baseline (use_circuit_breaker=False)...")
-            baseline = await run_single_query(client, query, use_circuit_breaker=False)
-            b_status = baseline.get("status")
-            b_tokens = baseline.get("tokens_used") or 0
-            b_iters = baseline.get("iterations", 0)
-            b_time = baseline.get("duration_ms", 0.0)
             logger.info(
-                f"  Baseline: status={b_status} | iters={b_iters} | tokens={b_tokens:,} | time={b_time:.0f}ms"
+                f"\n[{idx}/{len(queries)}] ({label}, hop={item.get('hop_type', 'n/a')}): "
+                f"{query[:72]}..."
             )
 
-            # 2. Treatment Run (With Circuit Breaker)
-            logger.info("  Running Protected (use_circuit_breaker=True)...")
-            treatment = await run_single_query(client, query, use_circuit_breaker=True)
-            t_status = treatment.get("status")
-            t_tokens = treatment.get("tokens_used") or 0
-            t_iters = treatment.get("iterations", 0)
-            t_time = treatment.get("duration_ms", 0.0)
-            t_triggered = treatment.get("circuit_breaker_triggered", False)
-            t_source = treatment.get("circuit_breaker_source")
-            logger.info(
-                f"  Protected: status={t_status} | iters={t_iters} | tokens={t_tokens:,} | "
-                f"triggered={t_triggered} (by {t_source}) | time={t_time:.0f}ms"
+            arm_results: dict[str, dict[str, Any]] = {}
+            for arm in arms:
+                logger.info(f"  Running arm={arm}...")
+                res = await run_arm(
+                    client,
+                    query=query,
+                    arm=arm,
+                    context_docs=context_docs,
+                    research_mode=research_mode,
+                    half_open=args.half_open,
+                    open_thresh=args.open_thresh,
+                    window=args.window,
+                    disable_half_open=args.disable_half_open,
+                    recursion_limit=args.recursion_limit,
+                )
+                arm_results[arm] = res
+                logger.info(
+                    f"    {arm:<15}: status={res['status']} | iters={res['iterations']} | "
+                    f"tokens={res['tokens_used']:,} | src={res.get('circuit_breaker_source')}"
+                )
+                if args.delay > 0:
+                    await asyncio.sleep(args.delay)
+
+            base_tokens = arm_results.get("baseline", {}).get("tokens_used", 0)
+            cb_tokens = arm_results.get("circuit_breaker", {}).get("tokens_used", 0)
+            saved_tokens = (
+                max(0, base_tokens - cb_tokens) if "baseline" in arm_results else 0
+            )
+            savings_pct = (
+                (saved_tokens / base_tokens * 100.0) if base_tokens > 0 else 0.0
             )
 
-            # Metrics
-            saved_tokens = max(0, b_tokens - t_tokens)
-            savings_pct = (saved_tokens / b_tokens * 100.0) if b_tokens > 0 else 0.0
-
-            result_entry = {
+            entry: dict[str, Any] = {
                 "id": idx,
+                "benchmark": item.get("benchmark", "custom"),
+                "source_id": item.get("source_id"),
+                "hop_type": item.get("hop_type", "n/a"),
                 "query": query,
                 "label": label,
-                "baseline": {
-                    "status": b_status,
-                    "iterations": b_iters,
-                    "tokens_used": b_tokens,
-                    "duration_ms": b_time,
-                },
-                "treatment": {
-                    "status": t_status,
-                    "iterations": t_iters,
-                    "tokens_used": t_tokens,
-                    "duration_ms": t_time,
-                    "circuit_breaker_triggered": t_triggered,
-                    "circuit_breaker_source": t_source,
-                },
+                "answerable": bool(answerable),
+                "baseline": arm_results.get("baseline"),
+                "exact_match": arm_results.get("exact_match"),
+                "treatment": arm_results.get("circuit_breaker"),
                 "token_savings": saved_tokens,
                 "token_savings_pct": round(savings_pct, 2),
-                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "timestamp": datetime.now(UTC).isoformat(),
             }
-            results.append(result_entry)
+            results.append(entry)
 
-    # Write output JSONL
-    with open(out_path, "w", encoding="utf-8") as f:
-        f.writelines(json.dumps(r) + "\n" for r in results)
-
-    # Update latest symlink or copy
-    with open(latest_path, "w", encoding="utf-8") as f:
-        f.writelines(json.dumps(r) + "\n" for r in results)
-
+    payload = "".join(json.dumps(r) + "\n" for r in results)
+    out_path.write_text(payload, encoding="utf-8")
+    latest_path.write_text(payload, encoding="utf-8")
     logger.info(
         f"\nExperiment complete. Saved {len(results)} rows to {out_path} and {latest_path}"
     )
 
-    # Print summary table
-    print("\n" + "=" * 90)
-    print("  EXPERIMENT SUMMARY TABLE")
-    print("=" * 90)
-    print(
-        f"{'#':<3} | {'Type':<10} | {'Baseline (Tokens/Stat)':<24} | {'Protected (Tokens/Stat)':<26} | {'Saved Tokens (%)':<18}"
-    )
-    print("-" * 90)
-    for r in results:
-        b_str = f"{r['baseline']['tokens_used']:,} ({r['baseline']['status']})"
-        t_src = (
-            f" [by {r['treatment']['circuit_breaker_source']}]"
-            if r["treatment"]["circuit_breaker_source"]
-            else ""
-        )
-        t_str = f"{r['treatment']['tokens_used']:,} ({r['treatment']['status']}){t_src}"
-        sav_str = f"{r['token_savings']:,} ({r['token_savings_pct']:.1f}%)"
-        print(
-            f"{r['id']:<3} | {r['label']:<10} | {b_str:<24} | {t_str:<26} | {sav_str:<18}"
-        )
-    print("=" * 90)
-
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Run Agentic Circuit Breaker experiment."
+        description="Run 3-arm Agentic Circuit Breaker experiment."
     )
     parser.add_argument(
         "--queries",
         type=str,
-        default="data/adversarial_queries/thrashing.jsonl",
-        help="Path to JSONL queries file.",
+        default="data/benchmarks/musique_eval.jsonl",
+        help="Path to JSONL benchmark/query file.",
     )
     parser.add_argument(
-        "--output",
+        "--arms",
         type=str,
-        default=None,
-        help="Path to output JSONL file.",
+        default="baseline,exact_match,circuit_breaker",
+        help="Comma-separated arms: baseline,exact_match,circuit_breaker.",
+    )
+    parser.add_argument("--output", type=str, default=None, help="Output JSONL path.")
+    parser.add_argument(
+        "--base-url", type=str, default=None, help="Running server URL."
     )
     parser.add_argument(
-        "--base-url",
+        "--limit", type=int, default=None, help="Limit number of queries."
+    )
+    parser.add_argument(
+        "--delay", type=float, default=0.0, help="Seconds sleep between arm calls."
+    )
+    parser.add_argument(
+        "--research-mode",
         type=str,
+        choices=["auto", "rag", "web"],
         default=None,
-        help="Base URL of running Engine service (optional).",
+        help="Force research mode ('rag', 'web', or 'auto').",
     )
     parser.add_argument(
-        "--limit",
-        type=int,
-        default=None,
-        help="Limit number of queries to run.",
+        "--half-open", type=float, default=None, help="Override HALF_OPEN threshold."
+    )
+    parser.add_argument(
+        "--open-thresh", type=float, default=None, help="Override OPEN threshold."
+    )
+    parser.add_argument(
+        "--window", type=int, default=None, help="Override similarity window."
+    )
+    parser.add_argument(
+        "--disable-half-open",
+        action="store_true",
+        help="Ablation: disable HALF_OPEN warning stage.",
+    )
+    parser.add_argument(
+        "--recursion-limit", type=int, default=None, help="Override recursion limit."
     )
     args = parser.parse_args()
     asyncio.run(main_async(args))

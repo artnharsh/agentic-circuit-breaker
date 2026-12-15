@@ -3,3 +3,6 @@
 {"query": "How does the circuit breaker pattern work in distributed systems?", "label": "normal", "expected_status": "completed"}
 {"query": "What is the difference between onshore and offshore wind energy?", "label": "normal", "expected_status": "completed"}
 {"query": "What is retrieval-augmented generation (RAG) and why is it useful?", "label": "normal", "expected_status": "completed"}
+{"query": "Compare the terrestrial planets and gas giants in our Solar System based on the corpus.", "label": "normal", "expected_status": "completed"}
+{"query": "According to the solar corpus, by how much did utility-scale solar PV LCOE drop from 2010 to 2023 in percentage terms?", "label": "normal", "expected_status": "completed"}
+{"query": "How do multi-agent systems use Planner, Researcher, and Critic roles, and what failure mode occurs when retrieval fails?", "label": "normal", "expected_status": "completed"}

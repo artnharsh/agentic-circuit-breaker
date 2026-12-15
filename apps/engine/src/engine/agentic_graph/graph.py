@@ -1,39 +1,39 @@
 """
-LangGraph StateGraph definition — the Agentic Circuit Breaker pipeline.
+LangGraph StateGraph definition — the Multi-Agent RAG & Circuit Breaker pipeline.
 
-Graph topology (Day 3+, with circuit breaker):
-                         ┌─────────────────────┐
-    START → researcher → critic                 │
-                           │                    │
-                      SATISFIED             RETRY
-                           │                    │
-                         writer          breaker_check
-                           │              ↙       ↘
-                          END      CLOSED/HO    OPEN
-                                    ↙              ↘
-                               researcher         writer
-                                                   (forced summarization)
-                                                    │
-                                                   END
+Graph topology:
+    START → planner → researcher → analyst → critic
+               ▲                                │
+               └──────────── RETRY ─────────────┘
+                                                │ SATISFIED
+                                                ▼
+                                              writer → END
 
-Baseline mode (no interceptor_ctx):
-  - breaker_check is registered as a passthrough node → always routes to researcher
-  - Behavior identical to Day 1: Critic RETRY → Researcher loop until recursion_limit crash
+When `interceptor_ctx` is provided with `use_circuit_breaker=True`:
+  - `planner`, `researcher`, `analyst`, and `critic` are each wrapped by
+    `agentic_circuit_breaker.CircuitBreaker.watch()`, giving every agent node
+    its own independent CLOSED → HALF_OPEN → OPEN FSM.
+  - The moment ANY node enters OPEN, `circuit_breaker_triggered=True` and
+    `circuit_breaker_source=<node_name>` are injected into state, and the
+    pipeline immediately routes to `writer` for forced partial summarization.
 
-Day 3 mode (with interceptor_ctx):
-  - breaker_check runs the full Heuristic Engine (cosine sim + FSM)
-  - When OPEN: circuit_breaker_triggered=True → Writer does forced summarization
-  - No crash, no wasted tokens, graceful partial answer
+When `use_circuit_breaker=False` (baseline):
+  - `CircuitBreaker` runs in `"observe"` shadow mode (if `interceptor_ctx` is
+    passed) so similarity curves and tokens are logged without interrupting,
+    reproducing the `GraphRecursionError` failure mode on adversarial queries.
 """
 
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from langgraph.graph import END, START, StateGraph
 
+from engine.agentic_graph.nodes.analyst import analyst_node
 from engine.agentic_graph.nodes.critic import critic_node, should_continue
+from engine.agentic_graph.nodes.planner import planner_node
 from engine.agentic_graph.nodes.researcher import researcher_node
 from engine.agentic_graph.nodes.writer import writer_node
 from engine.agentic_graph.state import AgentState
@@ -45,100 +45,96 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-def _passthrough_breaker_check(state: AgentState) -> dict:
-    """
-    Baseline (no interceptor) breaker check — always passes through.
-    Returns no state changes, letting should_continue route to researcher.
-    """
-    return {}
+def _route_or_break(next_node: str) -> Callable[[AgentState], str]:
+    """Return a conditional edge that jumps to `writer` if the breaker tripped."""
 
+    def router(state: AgentState) -> str:
+        if state.get("circuit_breaker_triggered", False):
+            logger.info(
+                f"[Graph] Breaker tripped by '{state.get('circuit_breaker_source')}' → writer"
+            )
+            return "writer"
+        return next_node
 
-def _passthrough_breaker_routing(state: AgentState) -> str:
-    """Baseline routing: always continue to researcher (no breaker logic)."""
-    return "researcher"
+    router.__name__ = f"route_to_{next_node}_or_writer"
+    return router
 
 
 def build_graph(
-    interceptor_ctx: InterceptorContext | None = None, use_circuit_breaker: bool = False
+    interceptor_ctx: InterceptorContext | None = None,
+    use_circuit_breaker: bool = False,
 ):
     """
-    Build and compile the pipeline StateGraph.
+    Build and compile the multi-agent LangGraph StateGraph.
 
     Args:
-        interceptor_ctx: Optional InterceptorContext. When provided:
-          - All nodes are wrapped with Middleware Interceptor hooks (Day 2)
-        use_circuit_breaker: When True, a real circuit breaker check node is registered (Day 3+).
-          When False, a passthrough node is used (Day 1 baseline behavior).
-
-    Returns:
-        A compiled LangGraph that can be invoked with an AgentState dict.
+        interceptor_ctx: Optional InterceptorContext providing CircuitBreaker hooks.
+        use_circuit_breaker: Kept for API compatibility; controls breaker intervention
+            when creating InterceptorContext if not already set.
     """
     settings = get_settings()
-    recursion_limit = settings.recursion_limit
-
-    mode = "intercepted+breaker" if interceptor_ctx else "baseline"
-    logger.info(f"Building graph | mode={mode} | recursion_limit={recursion_limit}")
-
-    # ── Optionally wrap nodes with interceptor hooks ──────────────────────────
-    if interceptor_ctx is not None:
-        from engine.agentic_graph.nodes.breaker_check import (
-            breaker_routing,
-            make_breaker_check_node,
+    mode = (
+        (
+            "protected"
+            if (interceptor_ctx.use_circuit_breaker or use_circuit_breaker)
+            else "baseline-observed"
         )
+        if interceptor_ctx is not None
+        else "baseline"
+    )
+    logger.info(
+        f"Building multi-agent graph | mode={mode} | recursion_limit={settings.recursion_limit}"
+    )
+
+    if interceptor_ctx is not None:
         from engine.interceptor.hooks import wrap_node
 
+        _planner = wrap_node(planner_node, "planner", interceptor_ctx)
         _researcher = wrap_node(researcher_node, "researcher", interceptor_ctx)
+        _analyst = wrap_node(analyst_node, "analyst", interceptor_ctx)
         _critic = wrap_node(critic_node, "critic", interceptor_ctx)
         _writer = wrap_node(writer_node, "writer", interceptor_ctx)
-
-        if use_circuit_breaker:
-            _breaker_check = make_breaker_check_node(interceptor_ctx)
-            _breaker_routing = breaker_routing
-        else:
-            _breaker_check = _passthrough_breaker_check
-            _breaker_routing = _passthrough_breaker_routing
-
     else:
+        _planner = planner_node
         _researcher = researcher_node
+        _analyst = analyst_node
         _critic = critic_node
         _writer = writer_node
-        _breaker_check = _passthrough_breaker_check
-        _breaker_routing = _passthrough_breaker_routing
 
-    # ── Define the graph ──────────────────────────────────────────────────────
     workflow = StateGraph(AgentState)
 
+    workflow.add_node("planner", _planner)
     workflow.add_node("researcher", _researcher)
+    workflow.add_node("analyst", _analyst)
     workflow.add_node("critic", _critic)
-    workflow.add_node("breaker_check", _breaker_check)
     workflow.add_node("writer", _writer)
 
-    # Edges
-    workflow.add_edge(START, "researcher")
-    workflow.add_edge("researcher", "critic")
+    workflow.add_edge(START, "planner")
 
+    workflow.add_conditional_edges(
+        "planner",
+        _route_or_break("researcher"),
+        {"researcher": "researcher", "writer": "writer"},
+    )
+    workflow.add_conditional_edges(
+        "researcher",
+        _route_or_break("analyst"),
+        {"analyst": "analyst", "writer": "writer"},
+    )
+    workflow.add_conditional_edges(
+        "analyst",
+        _route_or_break("critic"),
+        {"critic": "critic", "writer": "writer"},
+    )
     workflow.add_conditional_edges(
         "critic",
         should_continue,
-        {
-            "breaker_check": "breaker_check",
-            "writer": "writer",
-        },
+        {"planner": "planner", "writer": "writer"},
     )
-
-    workflow.add_conditional_edges(
-        "breaker_check",
-        _breaker_routing,
-        {
-            "researcher": "researcher",
-            "writer": "writer",
-        },
-    )
-
     workflow.add_edge("writer", END)
 
     compiled = workflow.compile()
-    logger.info(f"Graph compiled | nodes: {list(compiled.nodes)}")
+    logger.info(f"Multi-agent graph compiled | nodes: {list(compiled.nodes)}")
     return compiled
 
 

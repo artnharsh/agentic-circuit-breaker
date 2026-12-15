@@ -35,7 +35,10 @@ def _load_sentence_transformer(model_name: str):
         )
 
     logger.info(f"Loading embedding model: {model_name} ...")
-    model = SentenceTransformer(model_name)
+    try:
+        model = SentenceTransformer(model_name, local_files_only=True)
+    except Exception:  # noqa: BLE001
+        model = SentenceTransformer(model_name)
 
     # Get embedding dimension
     dim_fn = getattr(model, "get_embedding_dimension", None) or getattr(

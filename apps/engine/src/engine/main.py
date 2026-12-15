@@ -15,7 +15,7 @@ import sys
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from engine.api.routes import health, runs
+from engine.api.routes import benchmarks, corpus, health, runs
 from engine.config import get_settings
 
 # ── Logging ────────────────────────────────────────────────────────────────────
@@ -53,6 +53,8 @@ app.add_middleware(
 # ── Routers ────────────────────────────────────────────────────────────────────
 app.include_router(health.router)
 app.include_router(runs.router)
+app.include_router(corpus.router)
+app.include_router(benchmarks.router)
 
 
 # ── Startup event ─────────────────────────────────────────────────────────────

@@ -1,4 +1,4 @@
-.PHONY: help install dev test lint format seed-corpus clean demo demo-crash demo-protected demo-normal
+.PHONY: help install dev dashboard-install dashboard-dev test lint format seed-corpus clean demo demo-crash demo-protected demo-normal
 
 ENGINE_DIR := apps/engine
 
@@ -32,6 +32,12 @@ endif
 
 dev: ## Start the engine API server (hot-reload)
 	$(UVICORN) engine.main:app --app-dir $(ENGINE_DIR)/src --host 0.0.0.0 --port 8000 --reload
+
+dashboard-install: ## Install React dashboard npm dependencies
+	cd apps/dashboard && npm install
+
+dashboard-dev: ## Start the React dashboard dev server (http://localhost:5173)
+	cd apps/dashboard && npm run dev
 
 test: ## Run all tests across library and engine
 	$(PYTEST) packages/agentic-circuit-breaker/tests/ apps/engine/tests/ -v

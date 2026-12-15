@@ -1,0 +1,130 @@
+@import "tailwindcss";
+
+:root {
+  --font-heading: "Outfit", system-ui, -apple-system, sans-serif;
+  --font-body: "Work Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --surface-canvas: #090b10;
+  --surface-shell: rgba(20, 22, 30, 0.72);
+  --surface-bento: rgba(255, 255, 255, 0.055);
+  --surface-bento-hover: rgba(255, 255, 255, 0.085);
+  --surface-tile: rgba(255, 255, 255, 0.075);
+  --border-glass: rgba(255, 255, 255, 0.12);
+  --border-glass-strong: rgba(255, 255, 255, 0.22);
+
+  --ink-primary: #f8fafc;
+  --ink-secondary: #cbd5e1;
+  --ink-muted: #94a3b8;
+}
+
+body {
+  font-family: var(--font-body);
+  background-color: var(--surface-canvas);
+  color: var(--ink-primary);
+  min-height: 100vh;
+}
+
+.font-heading {
+  font-family: var(--font-heading);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Warm moody ambient scene behind frosted glass (zero busy grids) */
+.ambient-backdrop {
+  background:
+    radial-gradient(60% 55% at 18% 12%, rgba(217, 119, 6, 0.16), transparent 65%),
+    radial-gradient(50% 55% at 85% 22%, rgba(99, 102, 241, 0.18), transparent 65%),
+    radial-gradient(45% 50% at 52% 92%, rgba(16, 185, 129, 0.12), transparent 68%),
+    linear-gradient(155deg, #0d0f17 0%, #090b10 55%, #0c0e14 100%);
+}
+
+/* Outer floating window container matching inspiration frame */
+.glass-shell {
+  background: var(--surface-shell);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow:
+    0 32px 80px -20px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+}
+
+/* Clean rounded Bento card */
+.bento-card {
+  background: var(--surface-bento);
+  border: 1px solid var(--border-glass);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+.bento-card-interactive:hover {
+  background: var(--surface-bento-hover);
+  border-color: var(--border-glass-strong);
+}
+
+/* Floating top / side pill bars */
+.floating-pill-dock {
+  background: rgba(24, 26, 35, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 1rem;
+  z-index: 60;
+  border-radius: 9999px;
+  background-color: #f8fafc;
+  color: #090b10;
+  padding: 0.5rem 1rem;
+  font-weight: 600;
+  font-size: 0.75rem;
+}
+
+.skip-link:focus {
+  left: 1rem;
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+/* Smooth slim scrollbars */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.32);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

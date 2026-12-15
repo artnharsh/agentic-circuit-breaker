@@ -7,6 +7,7 @@ from __future__ import annotations
 from typing import TypedDict
 
 import pytest
+from langchain_core.messages import AIMessage, ToolMessage
 from langgraph.graph import END, START, StateGraph
 
 from agentic_circuit_breaker import (
@@ -15,6 +16,7 @@ from agentic_circuit_breaker import (
     CircuitBreaker,
     CircuitBreakerStateMachine,
     CircuitBreakerTripped,
+    StepEvent,
     compute_cosine_similarity,
     get_recent_similarity,
 )
@@ -283,3 +285,106 @@ class TestLangGraphIntegration:
             watched({})  # 2nd call -> sim=1.0 >= 0.90 -> raises
 
         assert exc_info.value.node_name == "agent_x"
+
+    def test_observe_mode_and_on_step_callback(self):
+        """Shadow 'observe' mode tracks FSM transitions and StepEvents without intervening."""
+        events: list[StepEvent] = []
+        cb = CircuitBreaker(
+            half_open_threshold=0.85,
+            open_threshold=0.95,
+            similarity_window=1,
+            embed_fn=lambda t: [1.0, 0.0],
+            on_open="observe",
+            on_step=events.append,
+        )
+
+        def node(s: dict) -> dict:
+            return {
+                "research_notes": "same notes",
+                "messages": [
+                    AIMessage(
+                        content="tool call",
+                        usage_metadata={"input_tokens": 10, "output_tokens": 5, "total_tokens": 15},
+                    ),
+                    ToolMessage(content="tool output", tool_call_id="c1"),
+                    AIMessage(
+                        content="final notes",
+                        usage_metadata={
+                            "input_tokens": 20,
+                            "output_tokens": 15,
+                            "total_tokens": 35,
+                        },
+                    ),
+                ],
+            }
+
+        watched = cb.watch(node, name="researcher")
+        r1 = watched({})
+        r2 = watched({})
+
+        assert r1.get("circuit_breaker_triggered") is None
+        assert r2.get("circuit_breaker_triggered") is None
+        assert cb.is_triggered is False
+        assert len(events) == 2
+        assert events[0].similarity is None
+        assert events[1].similarity == pytest.approx(1.0)
+        assert events[1].breaker_state == BreakerState.OPEN
+        assert events[1].triggered is False
+        assert events[0].token_usage.prompt_tokens == 30
+        assert events[0].token_usage.completion_tokens == 20
+        assert cb.report().node_reports["researcher"].is_thrashing is True
+
+    def test_exact_match_misses_paraphrases_while_semantic_catches(self):
+        """Exact-match baseline catches identical repeats but misses paraphrased loops."""
+        cb_exact = CircuitBreaker(
+            similarity_window=1,
+            detection_mode="exact_match",
+            on_open="flag",
+        )
+        paraphrases = [
+            "The documents lack the exact per-country tonnage requested.",
+            "Available passages do not contain country-by-country tonnage figures.",
+        ]
+        idx = 0
+
+        def paraphrasing_node(state: dict) -> dict:
+            nonlocal idx
+            out = {"research_notes": paraphrases[idx % len(paraphrases)]}
+            idx += 1
+            return out
+
+        watched_exact = cb_exact.watch(paraphrasing_node, name="researcher")
+        watched_exact({})
+        res_exact = watched_exact({})
+        assert res_exact.get("circuit_breaker_triggered") is not True
+        assert cb_exact.is_triggered is False
+
+        # On identical strings, exact_match triggers
+        cb_exact.reset()
+        res_repeat_1 = watched_exact({"force": True})
+        assert res_repeat_1.get("circuit_breaker_triggered") is not True
+
+        def static_node(state: dict) -> dict:
+            return {"research_notes": "Identical repeated output"}
+
+        cb_static = CircuitBreaker(similarity_window=1, detection_mode="exact_match")
+        w_static = cb_static.watch(static_node, name="researcher")
+        w_static({})
+        res_static = w_static({})
+        assert res_static.get("circuit_breaker_triggered") is True
+
+    def test_disable_half_open_ablation(self):
+        """When enable_half_open=False, threshold >= half_open opens immediately."""
+        fsm_two_stage = CircuitBreakerStateMachine(
+            half_open_threshold=0.85,
+            open_threshold=0.95,
+            enable_half_open=True,
+        )
+        assert fsm_two_stage.update(0.88) == BreakerState.HALF_OPEN
+
+        fsm_one_stage = CircuitBreakerStateMachine(
+            half_open_threshold=0.85,
+            open_threshold=0.95,
+            enable_half_open=False,
+        )
+        assert fsm_one_stage.update(0.88) == BreakerState.OPEN

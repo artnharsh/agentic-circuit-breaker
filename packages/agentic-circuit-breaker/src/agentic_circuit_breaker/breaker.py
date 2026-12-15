@@ -40,6 +40,7 @@ from .state_machine import CircuitBreakerStateMachine
 from .types import (
     NodeReport,
     RunReport,
+    StepEvent,
     TokenUsage,
 )
 
@@ -81,8 +82,14 @@ class CircuitBreaker:
 
         self._trackers: dict[str, NodeTracker] = {}
         self._global_state: dict[str, Any] = {}
+        self._step_history: list[StepEvent] = []
         self._start_time: float | None = None
         self._last_report: RunReport | None = None
+
+    @property
+    def step_history(self) -> list[StepEvent]:
+        """Chronological list of step events emitted during the current run."""
+        return list(self._step_history)
 
     @property
     def config(self) -> BreakerConfig:
@@ -142,6 +149,7 @@ class CircuitBreaker:
             state_machine=CircuitBreakerStateMachine(
                 half_open_threshold=self._config.half_open_threshold,
                 open_threshold=self._config.open_threshold,
+                enable_half_open=self._config.enable_half_open,
             ),
         )
         self._trackers[node_name] = tracker
@@ -154,6 +162,7 @@ class CircuitBreaker:
             embedder=self._embedder,
             tracker=tracker,
             global_state=self._global_state,
+            step_history=self._step_history,
         )
 
         logger.info(
@@ -274,6 +283,7 @@ class CircuitBreaker:
 
         # Reset global state
         self._global_state.clear()
+        self._step_history.clear()
         self._start_time = time.time()
 
         logger.info("[CircuitBreaker] Reset — ready for new run.")

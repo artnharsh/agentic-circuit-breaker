@@ -1,22 +1,8 @@
 """
 Writer agent node.
 
-Responsibilities:
-  1. Receive the approved research notes from the Researcher
-     (after Critic says SATISFIED — normal path)
-  2. OR: Receive a forced-summarization signal from the Circuit Breaker
-     (after circuit_breaker_triggered=True — Day 3+ path)
-  3. Produce a final, coherent answer (or best-effort partial answer)
-  4. Set `final_output` in the graph state
-
-Day 3 addition: Forced-summarization mode
-  When `circuit_breaker_triggered=True`, the Writer knows the Researcher
-  exhausted the corpus without finding the needed data. It uses a different
-  system prompt that tells it to:
-    - Acknowledge the limitation honestly
-    - Summarize what WAS found from the corpus
-    - Explicitly state what information was not available
-  This produces a graceful degradation instead of a crash.
+Produces a final cited report when Critic approves, or a graceful partial
+synthesis when the Circuit Breaker interrupts a semantic thrashing loop.
 """
 
 from __future__ import annotations
@@ -26,86 +12,80 @@ import logging
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from engine.agentic_graph.state import AgentState
-from engine.llm.client import get_llm
+from engine.llm.client import extract_message_text, get_llm
 
 logger = logging.getLogger(__name__)
 
-# ── Prompts ────────────────────────────────────────────────────────────────────
-
 _NORMAL_SYSTEM_PROMPT = (
     "You are a Writer agent in a multi-agent RAG pipeline. "
-    "Your job is to produce a clear, accurate, and well-structured "
-    "final answer based on the research provided by the Researcher. "
-    "Write for a knowledgeable audience. Be concise and factual."
+    "Produce a clear, accurate, well-structured final answer grounded in the "
+    "verified research and analysis. Preserve source citations like [doc#c1]. "
+    "Do not invent facts not present in the evidence."
 )
 
 _FORCED_SUMMARY_SYSTEM_PROMPT = (
     "You are a Writer agent in a multi-agent RAG pipeline. "
-    "The Researcher was unable to find complete information to answer the query — "
-    "it tried multiple times but the corpus does not contain the specific data requested. "
-    "Your job is to produce a PARTIAL ANSWER that:\n"
-    "  1. Clearly states that complete information was not available in the knowledge base\n"
-    "  2. Summarizes the RELATED information that WAS found\n"
-    "  3. Explicitly lists what specific information was missing\n"
-    "  4. Suggests where the user might find the missing information\n"
-    "Be honest about limitations. Do not hallucinate missing data."
+    "The Agentic Circuit Breaker intervened to halt a semantic thrashing loop "
+    "because the knowledge base does not contain the full specific dataset requested.\n"
+    "Produce a clear PARTIAL ANSWER that:\n"
+    "  1. States transparently that execution was halted by the circuit breaker\n"
+    "  2. Summarizes any related verified facts found in the corpus\n"
+    "  3. Lists the exact missing information\n"
+    "  4. Recommends external authoritative sources where the user can find the missing data\n"
+    "Never hallucinate missing numbers."
 )
 
 
 def writer_node(state: AgentState) -> dict:
-    """
-    LangGraph node: Writer.
-
-    Synthesizes the final answer (normal path) or a forced partial summary
-    (circuit breaker path). Returns updated `draft` and `final_output` fields.
-    """
+    """LangGraph node: Writer."""
     query = state["query"]
     research_notes = state.get("research_notes", "")
+    analysis = state.get("analysis", "")
     iteration_count = state.get("iteration_count", 0)
     circuit_breaker_triggered = state.get("circuit_breaker_triggered", False)
+    breaker_source = state.get("circuit_breaker_source")
 
     mode = "forced-summarization" if circuit_breaker_triggered else "normal"
     logger.info(
         f"[Writer] Composing {'partial answer' if circuit_breaker_triggered else 'final answer'} "
-        f"| mode={mode} | iterations={iteration_count}"
+        f"| mode={mode} | iterations={iteration_count} | source={breaker_source}"
     )
 
-    # ── Build the writing prompt ───────────────────────────────────────────────
+    analysis_block = f"\n\nAnalyst Verification:\n{analysis}" if analysis else ""
     if circuit_breaker_triggered:
         system_prompt = _FORCED_SUMMARY_SYSTEM_PROMPT
         human_prompt = (
-            f"Query: {query}\n\n"
+            f"Query: {query}\n"
+            f"Tripped Agent Node: {breaker_source or 'unknown'}\n\n"
             f"Research notes gathered (partial — corpus could not fully answer):\n"
-            f"{research_notes or 'No relevant information was found in the corpus.'}\n\n"
-            "Please write a partial answer following your instructions. "
-            "Be transparent about what information was and was not available."
+            f"{research_notes or 'No relevant information was found in the corpus.'}"
+            f"{analysis_block}\n\n"
+            "Write a structured partial answer acknowledging the circuit breaker intervention."
         )
     else:
         system_prompt = _NORMAL_SYSTEM_PROMPT
         human_prompt = (
             f"Query: {query}\n\n"
-            f"Research notes (approved by Critic):\n{research_notes}\n\n"
-            "Please write a comprehensive final answer to the query based on "
-            "the provided research. Structure your response clearly."
+            f"Research notes (approved by Critic):\n{research_notes}"
+            f"{analysis_block}\n\n"
+            "Write a comprehensive, cited final answer."
         )
 
-    # ── Call the LLM ──────────────────────────────────────────────────────────
     llm = get_llm()
     messages = [
         SystemMessage(content=system_prompt),
         HumanMessage(content=human_prompt),
     ]
     response = llm.invoke(messages)
-    final_output = str(response.content)
+    final_output = extract_message_text(response)
 
     logger.info(
-        f"[Writer] Answer composed | "
-        f"length={len(final_output)} chars | "
+        f"[Writer] Answer composed | length={len(final_output)} chars | "
         f"circuit_breaker={'triggered' if circuit_breaker_triggered else 'not triggered'}"
     )
 
     return {
         "draft": final_output,
         "final_output": final_output,
-        "messages": [*messages, response],
+        "messages": [response],
     }

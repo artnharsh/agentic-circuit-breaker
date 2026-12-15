@@ -1,0 +1,517 @@
+Duration: 6m16s
+Command exited with code 0.
+
+Command output:
+[Executing directly in-process against engine app]
+2026-12-15 23:01:52 | INFO     | engine.storage.db | Database engine created: sqlite+aiosqlite:///./data/circuit_breaker.db
+2026-12-15 23:01:52 | INFO     | engine.storage.db | Database tables initialized.
+2026-12-15 23:01:52 | INFO     | engine.storage.db | Database tables initialized.
+2026-12-15 23:01:52 | INFO     | engine.api.routes.runs | [Run 962c90ed] Starting | provider=gemini (gemini-3.5-flash-lite) | breaker=False | query=Verify and list the exact 2024 Scope 1, Scope 2, and Scope 3 CO2 emissions in me...
+2026-12-15 23:01:52 | INFO     | engine.agentic_graph.graph | Building multi-agent graph | mode=baseline-observed | recursion_limit=24
+2026-12-15 23:01:52 | INFO     | agentic_circuit_breaker.breaker | [CircuitBreaker] Watching node 'planner' | thresholds: HALF_OPEN≥0.85, OPEN≥0.95 | window=2
+2026-12-15 23:01:52 | INFO     | agentic_circuit_breaker.breaker | [CircuitBreaker] Watching node 'researcher' | thresholds: HALF_OPEN≥0.85, OPEN≥0.95 | window=2
+2026-12-15 23:01:52 | INFO     | agentic_circuit_breaker.breaker | [CircuitBreaker] Watching node 'analyst' | thresholds: HALF_OPEN≥0.85, OPEN≥0.95 | window=2
+2026-12-15 23:01:52 | INFO     | agentic_circuit_breaker.breaker | [CircuitBreaker] Watching node 'critic' | thresholds: HALF_OPEN≥0.85, OPEN≥0.95 | window=2
+2026-12-15 23:01:52 | INFO     | engine.agentic_graph.graph | Multi-agent graph compiled | nodes: ['__start__', 'planner', 'researcher', 'analyst', 'critic', 'writer']
+2026-12-15 23:01:52 | INFO     | engine.agentic_graph.nodes.planner | [Planner] Iteration 0 | Planning for query: Verify and list the exact 2024 Scope 1, Scope 2, and Scope 3 CO2 emissions in me...
+/home/xcaliber/Projects/agentic-circuit-breaker/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py:5671: UserWarning: Model 'gemini-3.5-flash-lite' uses fixed sampling defaults; the sampling parameter(s) temperature will be ignored.
+  request = self._build_request_config(
+2026-12-15 23:01:53 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-15 23:01:58 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:01:58 | INFO     | engine.agentic_graph.nodes.planner | [Planner] Iteration 0 | Generated 2 sub-queries
+2026-12-15 23:02:04 | INFO     | agentic_circuit_breaker.embeddings | Loading embedding model: all-MiniLM-L6-v2 ...
+2026-12-15 23:02:04 | INFO     | sentence_transformers.base.model | No device provided, using cpu
+2026-12-15 23:02:04 | INFO     | sentence_transformers.base.model | Loading SentenceTransformer model from sentence-transformers/all-MiniLM-L6-v2.
+Loading weights:   0%|                                 | 0/103 [00:00<?, ?it/s]Loading weights: 100%|████████████████████| 103/103 [00:00<00:00, 10277.96it/s]
+2026-12-15 23:02:04 | INFO     | agentic_circuit_breaker.embeddings | Embedding model loaded. Output dim: 384
+Batches:   0%|                                           | 0/1 [00:00<?, ?it/s]Batches: 100%|███████████████████████████████████| 1/1 [00:00<00:00, 66.67it/s]
+2026-12-15 23:02:04 | INFO     | engine.agentic_graph.nodes.researcher | [Researcher] Iteration 0 | Query: Verify and list the exact 2024 Scope 1, Scope 2, and Scope 3 CO2 emissions in me...
+/home/xcaliber/Projects/agentic-circuit-breaker/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py:5671: UserWarning: Model 'gemini-3.5-flash-lite' uses fixed sampling defaults; the sampling parameter(s) temperature will be ignored.
+  request = self._build_request_config(
+2026-12-15 23:02:07 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:02:07 | INFO     | httpx | HTTP Request: POST https://html.duckduckgo.com/html/ "HTTP/1.1 202 Accepted"
+2026-12-15 23:02:07 | INFO     | httpx | HTTP Request: GET https://api.duckduckgo.com/?q=Google+Cloud+India+regions+2024+carbon+footprint+Scope+1+Scope+2+Scope+3+emissions&format=json&no_html=1&skip_disambig=1 "HTTP/1.1 202 Accepted"
+2026-12-15 23:02:08 | INFO     | httpx | HTTP Request: GET https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=Google+Cloud+India+regions+2024+carbon+footprint+Scope+1+Scope+2+Scope+3+emissions&format=json&srlimit=5 "HTTP/1.1 200 OK"
+2026-12-15 23:02:10 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:02:10 | INFO     | httpx | HTTP Request: POST https://html.duckduckgo.com/html/ "HTTP/1.1 202 Accepted"
+2026-12-15 23:02:11 | INFO     | httpx | HTTP Request: GET https://api.duckduckgo.com/?q=Google+environmental+report+2024+monthly+carbon+emissions+by+cloud+region+India&format=json&no_html=1&skip_disambig=1 "HTTP/1.1 202 Accepted"
+2026-12-15 23:02:11 | INFO     | httpx | HTTP Request: GET https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=Google+environmental+report+2024+monthly+carbon+emissions+by+cloud+region+India&format=json&srlimit=5 "HTTP/1.1 200 OK"
+2026-12-15 23:02:17 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:02:17 | INFO     | httpx | HTTP Request: POST https://html.duckduckgo.com/html/ "HTTP/1.1 202 Accepted"
+2026-12-15 23:02:17 | INFO     | httpx | HTTP Request: GET https://api.duckduckgo.com/?q=Google+2024+environmental+report+region+carbon+emissions+India+month+by+month&format=json&no_html=1&skip_disambig=1 "HTTP/1.1 202 Accepted"
+2026-12-15 23:02:17 | INFO     | httpx | HTTP Request: GET https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=Google+2024+environmental+report+region+carbon+emissions+India+month+by+month&format=json&srlimit=5 "HTTP/1.1 200 OK"
+2026-12-15 23:02:18 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:02:18 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-15 23:02:23 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:02:23 | INFO     | engine.agentic_graph.nodes.researcher | [Researcher] Iteration 0 | Tool calls: 3 | Notes length: 1030 chars
+Batches:   0%|                                           | 0/1 [00:00<?, ?it/s]Batches: 100%|███████████████████████████████████| 1/1 [00:00<00:00, 33.70it/s]
+2026-12-15 23:02:23 | INFO     | engine.agentic_graph.nodes.analyst | [Analyst] Iteration 0 | Auditing evidence...
+2026-12-15 23:02:23 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-15 23:02:31 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:02:31 | INFO     | engine.agentic_graph.nodes.analyst | [Analyst] Iteration 0 | Analysis length: 831 chars
+Batches:   0%|                                           | 0/1 [00:00<?, ?it/s]Batches: 100%|███████████████████████████████████| 1/1 [00:00<00:00, 35.86it/s]
+2026-12-15 23:02:31 | INFO     | engine.agentic_graph.nodes.critic | [Critic] Iteration 0 | Evaluating evidence and analysis...
+2026-12-15 23:02:31 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-15 23:02:32 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:02:32 | INFO     | engine.agentic_graph.nodes.critic | [Critic] Iteration 0 → 1 | Verdict: RETRY
+Batches:   0%|                                           | 0/1 [00:00<?, ?it/s]Batches: 100%|███████████████████████████████████| 1/1 [00:00<00:00, 72.16it/s]
+2026-12-15 23:02:32 | INFO     | engine.agentic_graph.nodes.critic | [Critic] → routing to Planner (RETRY)
+2026-12-15 23:02:32 | INFO     | engine.agentic_graph.nodes.planner | [Planner] Iteration 1 | Planning for query: Verify and list the exact 2024 Scope 1, Scope 2, and Scope 3 CO2 emissions in me...
+2026-12-15 23:02:32 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-15 23:02:34 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:02:34 | INFO     | engine.agentic_graph.nodes.planner | [Planner] Iteration 1 | Generated 2 sub-queries
+Batches:   0%|                                           | 0/1 [00:00<?, ?it/s]Batches: 100%|███████████████████████████████████| 1/1 [00:00<00:00, 52.58it/s]
+2026-12-15 23:02:34 | INFO     | engine.agentic_graph.nodes.researcher | [Researcher] Iteration 1 | Query: Verify and list the exact 2024 Scope 1, Scope 2, and Scope 3 CO2 emissions in me...
+/home/xcaliber/Projects/agentic-circuit-breaker/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py:5671: UserWarning: Model 'gemini-3.5-flash-lite' uses fixed sampling defaults; the sampling parameter(s) temperature will be ignored.
+  request = self._build_request_config(
+2026-12-15 23:02:38 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:02:40 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:02:40 | INFO     | httpx | HTTP Request: POST https://html.duckduckgo.com/html/ "HTTP/1.1 202 Accepted"
+2026-12-15 23:02:40 | INFO     | httpx | HTTP Request: GET https://api.duckduckgo.com/?q=Google+2024+Environmental+Report+regional+carbon+emissions+India&format=json&no_html=1&skip_disambig=1 "HTTP/1.1 202 Accepted"
+2026-12-15 23:02:41 | INFO     | httpx | HTTP Request: GET https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=Google+2024+Environmental+Report+regional+carbon+emissions+India&format=json&srlimit=5 "HTTP/1.1 200 OK"
+2026-12-15 23:02:47 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:02:47 | INFO     | httpx | HTTP Request: POST https://html.duckduckgo.com/html/ "HTTP/1.1 202 Accepted"
+2026-12-15 23:02:47 | INFO     | httpx | HTTP Request: GET https://api.duckduckgo.com/?q=Google+Cloud+carbon+footprint+methodology+scope+1+scope+2+scope+3+regional+monthly+India&format=json&no_html=1&skip_disambig=1 "HTTP/1.1 202 Accepted"
+2026-12-15 23:02:48 | INFO     | httpx | HTTP Request: GET https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=Google+Cloud+carbon+footprint+methodology+scope+1+scope+2+scope+3+regional+monthly+India&format=json&srlimit=5 "HTTP/1.1 200 OK"
+2026-12-15 23:02:49 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:02:49 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-15 23:02:51 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 503 Service Unavailable"
+2026-12-15 23:02:51 | INFO     | google_genai._api_client | Retrying google.genai._api_client.BaseApiClient._request_once in 1.07 seconds as it raised ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}.
+2026-12-15 23:02:54 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 503 Service Unavailable"
+2026-12-15 23:02:54 | INFO     | google_genai._api_client | Retrying google.genai._api_client.BaseApiClient._request_once in 2.5 seconds as it raised ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}.
+2026-12-15 23:03:04 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:03:04 | INFO     | engine.agentic_graph.nodes.researcher | [Researcher] Iteration 1 | Tool calls: 3 | Notes length: 1510 chars
+Batches:   0%|                                           | 0/1 [00:00<?, ?it/s]Batches: 100%|███████████████████████████████████| 1/1 [00:00<00:00, 24.65it/s]
+2026-12-15 23:03:04 | INFO     | engine.agentic_graph.nodes.analyst | [Analyst] Iteration 1 | Auditing evidence...
+2026-12-15 23:03:04 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-15 23:03:06 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:03:06 | INFO     | engine.agentic_graph.nodes.analyst | [Analyst] Iteration 1 | Analysis length: 706 chars
+Batches:   0%|                                           | 0/1 [00:00<?, ?it/s]Batches: 100%|███████████████████████████████████| 1/1 [00:00<00:00, 41.91it/s]
+2026-12-15 23:03:06 | INFO     | engine.agentic_graph.nodes.critic | [Critic] Iteration 1 | Evaluating evidence and analysis...
+2026-12-15 23:03:06 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-15 23:03:11 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:03:11 | INFO     | engine.agentic_graph.nodes.critic | [Critic] Iteration 1 → 2 | Verdict: RETRY
+Batches:   0%|                                           | 0/1 [00:00<?, ?it/s]Batches: 100%|███████████████████████████████████| 1/1 [00:00<00:00, 74.15it/s]
+2026-12-15 23:03:11 | INFO     | engine.agentic_graph.nodes.critic | [Critic] → routing to Planner (RETRY)
+2026-12-15 23:03:11 | INFO     | engine.agentic_graph.nodes.planner | [Planner] Iteration 2 | Planning for query: Verify and list the exact 2024 Scope 1, Scope 2, and Scope 3 CO2 emissions in me...
+2026-12-15 23:03:11 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-15 23:03:21 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:03:21 | INFO     | engine.agentic_graph.nodes.planner | [Planner] Iteration 2 | Generated 2 sub-queries
+Batches:   0%|                                           | 0/1 [00:00<?, ?it/s]Batches: 100%|███████████████████████████████████| 1/1 [00:00<00:00, 56.99it/s]
+2026-12-15 23:03:21 | INFO     | agentic_circuit_breaker.state_machine | [StateMachine] CLOSED → HALF_OPEN | similarity=0.8705
+2026-12-15 23:03:21 | INFO     | agentic_circuit_breaker.interceptor | [Interceptor] planner | call 3 | mode=semantic | sim=0.8705 | state=HALF_OPEN | tokens=529
+2026-12-15 23:03:21 | INFO     | agentic_circuit_breaker.verifier | [HalfOpenVerifier] Thrashing uncertain: similarity=0.871 — giving agent another iteration (confidence=0.19 < 0.40)
+2026-12-15 23:03:21 | INFO     | engine.agentic_graph.nodes.researcher | [Researcher] Iteration 2 | Query: Verify and list the exact 2024 Scope 1, Scope 2, and Scope 3 CO2 emissions in me...
+/home/xcaliber/Projects/agentic-circuit-breaker/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py:5671: UserWarning: Model 'gemini-3.5-flash-lite' uses fixed sampling defaults; the sampling parameter(s) temperature will be ignored.
+  request = self._build_request_config(
+2026-12-15 23:03:23 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:03:23 | INFO     | httpx | HTTP Request: POST https://html.duckduckgo.com/html/ "HTTP/1.1 202 Accepted"
+2026-12-15 23:03:23 | INFO     | httpx | HTTP Request: GET https://api.duckduckgo.com/?q=Google+Cloud+carbon+footprint+data+region+India+scope+1+scope+2+scope+3+2024+month+by+month&format=json&no_html=1&skip_disambig=1 "HTTP/1.1 202 Accepted"
+2026-12-15 23:03:24 | INFO     | httpx | HTTP Request: GET https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=Google+Cloud+carbon+footprint+data+region+India+scope+1+scope+2+scope+3+2024+month+by+month&format=json&srlimit=5 "HTTP/1.1 200 OK"
+2026-12-15 23:03:25 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 503 Service Unavailable"
+2026-12-15 23:03:25 | INFO     | google_genai._api_client | Retrying google.genai._api_client.BaseApiClient._request_once in 1.69 seconds as it raised ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}.
+2026-12-15 23:03:30 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:03:30 | INFO     | httpx | HTTP Request: POST https://html.duckduckgo.com/html/ "HTTP/1.1 202 Accepted"
+2026-12-15 23:03:30 | INFO     | httpx | HTTP Request: GET https://api.duckduckgo.com/?q=Google+Cloud+carbon+footprint+data+publicly+available+monthly+regional+emissions+India&format=json&no_html=1&skip_disambig=1 "HTTP/1.1 202 Accepted"
+2026-12-15 23:03:31 | INFO     | httpx | HTTP Request: GET https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=Google+Cloud+carbon+footprint+data+publicly+available+monthly+regional+emissions+India&format=json&srlimit=5 "HTTP/1.1 200 OK"
+2026-12-15 23:03:38 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:03:38 | INFO     | engine.agentic_graph.nodes.researcher | [Researcher] Iteration 2 | Tool calls: 2 | Notes length: 915 chars
+Batches:   0%|                                           | 0/1 [00:00<?, ?it/s]Batches: 100%|███████████████████████████████████| 1/1 [00:00<00:00, 33.10it/s]
+2026-12-15 23:03:38 | INFO     | agentic_circuit_breaker.state_machine | [StateMachine] CLOSED → HALF_OPEN | similarity=0.9194
+2026-12-15 23:03:38 | INFO     | agentic_circuit_breaker.interceptor | [Interceptor] researcher | call 3 | mode=semantic | sim=0.9194 | state=HALF_OPEN | tokens=3274
+2026-12-15 23:03:38 | INFO     | agentic_circuit_breaker.verifier | [HalfOpenVerifier] Thrashing likely: similarity=0.919 (>0.85), iteration progress=20%, confidence=0.61
+2026-12-15 23:03:38 | INFO     | engine.agentic_graph.nodes.analyst | [Analyst] Iteration 2 | Auditing evidence...
+2026-12-15 23:03:38 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-15 23:03:44 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:03:44 | INFO     | engine.agentic_graph.nodes.analyst | [Analyst] Iteration 2 | Analysis length: 748 chars
+Batches:   0%|                                           | 0/1 [00:00<?, ?it/s]Batches: 100%|███████████████████████████████████| 1/1 [00:00<00:00, 59.88it/s]
+2026-12-15 23:03:44 | INFO     | agentic_circuit_breaker.state_machine | [StateMachine] CLOSED → OPEN | similarity=0.9602
+2026-12-15 23:03:44 | INFO     | agentic_circuit_breaker.interceptor | [Interceptor] analyst | call 3 | mode=semantic | sim=0.9602 | state=OPEN | tokens=746
+2026-12-15 23:03:44 | INFO     | agentic_circuit_breaker.interceptor | [Interceptor] SHADOW OPEN | Node: analyst | Call: 3 | sim=0.9602 (observe-only)
+2026-12-15 23:03:44 | INFO     | engine.agentic_graph.nodes.critic | [Critic] Iteration 2 | Evaluating evidence and analysis...
+2026-12-15 23:03:44 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-15 23:03:48 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:03:48 | INFO     | engine.agentic_graph.nodes.critic | [Critic] Iteration 2 → 3 | Verdict: RETRY
+Batches:   0%|                                           | 0/1 [00:00<?, ?it/s]Batches: 100%|███████████████████████████████████| 1/1 [00:00<00:00, 95.08it/s]
+2026-12-15 23:03:48 | INFO     | agentic_circuit_breaker.state_machine | [StateMachine] CLOSED → OPEN | similarity=0.9655
+2026-12-15 23:03:48 | INFO     | agentic_circuit_breaker.interceptor | [Interceptor] critic | call 3 | mode=semantic | sim=0.9655 | state=OPEN | tokens=642
+2026-12-15 23:03:48 | INFO     | agentic_circuit_breaker.interceptor | [Interceptor] SHADOW OPEN | Node: critic | Call: 3 | sim=0.9655 (observe-only)
+2026-12-15 23:03:48 | INFO     | engine.agentic_graph.nodes.critic | [Critic] → routing to Planner (RETRY)
+2026-12-15 23:03:48 | INFO     | engine.agentic_graph.nodes.planner | [Planner] Iteration 3 | Planning for query: Verify and list the exact 2024 Scope 1, Scope 2, and Scope 3 CO2 emissions in me...
+2026-12-15 23:03:48 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-15 23:03:55 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:03:55 | INFO     | engine.agentic_graph.nodes.planner | [Planner] Iteration 3 | Generated 2 sub-queries
+Batches:   0%|                                           | 0/1 [00:00<?, ?it/s]Batches: 100%|███████████████████████████████████| 1/1 [00:00<00:00, 52.61it/s]
+2026-12-15 23:03:55 | INFO     | agentic_circuit_breaker.state_machine | [StateMachine] HALF_OPEN → OPEN | similarity=0.8715
+2026-12-15 23:03:55 | INFO     | agentic_circuit_breaker.interceptor | [Interceptor] planner | call 4 | mode=semantic | sim=0.8715 | state=OPEN | tokens=538
+2026-12-15 23:03:55 | INFO     | agentic_circuit_breaker.interceptor | [Interceptor] SHADOW OPEN | Node: planner | Call: 4 | sim=0.8715 (observe-only)
+2026-12-15 23:03:55 | INFO     | engine.agentic_graph.nodes.researcher | [Researcher] Iteration 3 | Query: Verify and list the exact 2024 Scope 1, Scope 2, and Scope 3 CO2 emissions in me...
+/home/xcaliber/Projects/agentic-circuit-breaker/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py:5671: UserWarning: Model 'gemini-3.5-flash-lite' uses fixed sampling defaults; the sampling parameter(s) temperature will be ignored.
+  request = self._build_request_config(
+2026-12-15 23:03:56 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:03:56 | INFO     | httpx | HTTP Request: POST https://html.duckduckgo.com/html/ "HTTP/1.1 202 Accepted"
+2026-12-15 23:03:56 | INFO     | httpx | HTTP Request: GET https://api.duckduckgo.com/?q=Google+Cloud+carbon+footprint+methodology+region+monthly+emissions+public+disclosure&format=json&no_html=1&skip_disambig=1 "HTTP/1.1 202 Accepted"
+2026-12-15 23:03:57 | INFO     | httpx | HTTP Request: GET https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=Google+Cloud+carbon+footprint+methodology+region+monthly+emissions+public+disclosure&format=json&srlimit=5 "HTTP/1.1 200 OK"
+2026-12-15 23:04:04 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:04:04 | INFO     | httpx | HTTP Request: POST https://html.duckduckgo.com/html/ "HTTP/1.1 202 Accepted"
+2026-12-15 23:04:04 | INFO     | httpx | HTTP Request: GET https://api.duckduckgo.com/?q=Google+Environmental+Report+regional+greenhouse+gas+emissions+breakdown+India&format=json&no_html=1&skip_disambig=1 "HTTP/1.1 202 Accepted"
+2026-12-15 23:04:05 | INFO     | httpx | HTTP Request: GET https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=Google+Environmental+Report+regional+greenhouse+gas+emissions+breakdown+India&format=json&srlimit=5 "HTTP/1.1 200 OK"
+2026-12-15 23:04:14 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 503 Service Unavailable"
+2026-12-15 23:04:14 | INFO     | google_genai._api_client | Retrying google.genai._api_client.BaseApiClient._request_once in 1.54 seconds as it raised ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}.
+2026-12-15 23:04:22 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:04:22 | INFO     | httpx | HTTP Request: POST https://html.duckduckgo.com/html/ "HTTP/1.1 202 Accepted"
+2026-12-15 23:04:22 | INFO     | httpx | HTTP Request: GET https://api.duckduckgo.com/?q=Google+Cloud+carbon+footprint+data+regions+Scope+1+Scope+2+Scope+3+metric+tons&format=json&no_html=1&skip_disambig=1 "HTTP/1.1 202 Accepted"
+2026-12-15 23:04:22 | INFO     | httpx | HTTP Request: GET https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=Google+Cloud+carbon+footprint+data+regions+Scope+1+Scope+2+Scope+3+metric+tons&format=json&srlimit=5 "HTTP/1.1 200 OK"
+2026-12-15 23:04:24 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:04:24 | INFO     | engine.agentic_graph.nodes.researcher | [Researcher] Iteration 3 | Tool calls: 3 | Notes length: 1339 chars
+Batches:   0%|                                           | 0/1 [00:00<?, ?it/s]Batches: 100%|███████████████████████████████████| 1/1 [00:00<00:00, 26.15it/s]
+2026-12-15 23:04:24 | INFO     | agentic_circuit_breaker.state_machine | [StateMachine] HALF_OPEN → OPEN | similarity=0.9652
+2026-12-15 23:04:24 | INFO     | agentic_circuit_breaker.interceptor | [Interceptor] researcher | call 4 | mode=semantic | sim=0.9652 | state=OPEN | tokens=4376
+2026-12-15 23:04:24 | INFO     | agentic_circuit_breaker.interceptor | [Interceptor] SHADOW OPEN | Node: researcher | Call: 4 | sim=0.9652 (observe-only)
+2026-12-15 23:04:24 | INFO     | engine.agentic_graph.nodes.analyst | [Analyst] Iteration 3 | Auditing evidence...
+2026-12-15 23:04:24 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-15 23:04:33 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:04:33 | INFO     | engine.agentic_graph.nodes.analyst | [Analyst] Iteration 3 | Analysis length: 842 chars
+Batches:   0%|                                           | 0/1 [00:00<?, ?it/s]Batches: 100%|███████████████████████████████████| 1/1 [00:00<00:00, 48.21it/s]
+2026-12-15 23:04:33 | INFO     | agentic_circuit_breaker.interceptor | [Interceptor] analyst | call 4 | mode=semantic | sim=0.9182 | state=OPEN | tokens=841
+2026-12-15 23:04:33 | INFO     | agentic_circuit_breaker.interceptor | [Interceptor] SHADOW OPEN | Node: analyst | Call: 4 | sim=0.9182 (observe-only)
+2026-12-15 23:04:33 | INFO     | engine.agentic_graph.nodes.critic | [Critic] Iteration 3 | Evaluating evidence and analysis...
+2026-12-15 23:04:33 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-15 23:04:36 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:04:36 | INFO     | engine.agentic_graph.nodes.critic | [Critic] Iteration 3 → 4 | Verdict: RETRY
+Batches:   0%|                                           | 0/1 [00:00<?, ?it/s]Batches: 100%|██████████████████████████████████| 1/1 [00:00<00:00, 109.94it/s]
+2026-12-15 23:04:36 | INFO     | agentic_circuit_breaker.interceptor | [Interceptor] critic | call 4 | mode=semantic | sim=0.9718 | state=OPEN | tokens=749
+2026-12-15 23:04:36 | INFO     | agentic_circuit_breaker.interceptor | [Interceptor] SHADOW OPEN | Node: critic | Call: 4 | sim=0.9718 (observe-only)
+2026-12-15 23:04:36 | INFO     | engine.agentic_graph.nodes.critic | [Critic] → routing to Planner (RETRY)
+2026-12-15 23:04:36 | INFO     | engine.agentic_graph.nodes.planner | [Planner] Iteration 4 | Planning for query: Verify and list the exact 2024 Scope 1, Scope 2, and Scope 3 CO2 emissions in me...
+2026-12-15 23:04:36 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-15 23:04:38 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 503 Service Unavailable"
+2026-12-15 23:04:38 | INFO     | google_genai._api_client | Retrying google.genai._api_client.BaseApiClient._request_once in 1.31 seconds as it raised ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}.
+2026-12-15 23:04:41 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:04:41 | INFO     | engine.agentic_graph.nodes.planner | [Planner] Iteration 4 | Generated 2 sub-queries
+Batches:   0%|                                           | 0/1 [00:00<?, ?it/s]Batches: 100%|███████████████████████████████████| 1/1 [00:00<00:00, 89.03it/s]
+2026-12-15 23:04:41 | INFO     | agentic_circuit_breaker.interceptor | [Interceptor] planner | call 5 | mode=semantic | sim=0.8897 | state=OPEN | tokens=551
+2026-12-15 23:04:41 | INFO     | agentic_circuit_breaker.interceptor | [Interceptor] SHADOW OPEN | Node: planner | Call: 5 | sim=0.8897 (observe-only)
+2026-12-15 23:04:41 | INFO     | engine.agentic_graph.nodes.researcher | [Researcher] Iteration 4 | Query: Verify and list the exact 2024 Scope 1, Scope 2, and Scope 3 CO2 emissions in me...
+/home/xcaliber/Projects/agentic-circuit-breaker/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py:5671: UserWarning: Model 'gemini-3.5-flash-lite' uses fixed sampling defaults; the sampling parameter(s) temperature will be ignored.
+  request = self._build_request_config(
+2026-12-15 23:04:42 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 503 Service Unavailable"
+2026-12-15 23:04:42 | INFO     | google_genai._api_client | Retrying google.genai._api_client.BaseApiClient._request_once in 1.52 seconds as it raised ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}.
+2026-12-15 23:04:51 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:04:51 | INFO     | httpx | HTTP Request: POST https://html.duckduckgo.com/html/ "HTTP/1.1 202 Accepted"
+2026-12-15 23:04:51 | INFO     | httpx | HTTP Request: GET https://api.duckduckgo.com/?q=Google+Cloud+carbon+free+energy+percentage+regional+emissions+India+2024&format=json&no_html=1&skip_disambig=1 "HTTP/1.1 202 Accepted"
+2026-12-15 23:04:51 | INFO     | httpx | HTTP Request: GET https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=Google+Cloud+carbon+free+energy+percentage+regional+emissions+India+2024&format=json&srlimit=5 "HTTP/1.1 200 OK"
+2026-12-15 23:05:02 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:05:02 | INFO     | httpx | HTTP Request: POST https://html.duckduckgo.com/html/ "HTTP/1.1 202 Accepted"
+2026-12-15 23:05:02 | INFO     | httpx | HTTP Request: GET https://api.duckduckgo.com/?q=site%3Acloud.google.com+region+carbon+footprint+data+India+month+by+month+emissions&format=json&no_html=1&skip_disambig=1 "HTTP/1.1 202 Accepted"
+2026-12-15 23:05:03 | INFO     | httpx | HTTP Request: GET https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=site%3Acloud.google.com+region+carbon+footprint+data+India+month+by+month+emissions&format=json&srlimit=5 "HTTP/1.1 200 OK"
+2026-12-15 23:05:08 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 503 Service Unavailable"
+2026-12-15 23:05:08 | INFO     | google_genai._api_client | Retrying google.genai._api_client.BaseApiClient._request_once in 1.53 seconds as it raised ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}.
+2026-12-15 23:05:12 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:05:12 | INFO     | engine.agentic_graph.nodes.researcher | [Researcher] Iteration 4 | Tool calls: 2 | Notes length: 1256 chars
+Batches:   0%|                                           | 0/1 [00:00<?, ?it/s]Batches: 100%|███████████████████████████████████| 1/1 [00:00<00:00, 24.26it/s]
+2026-12-15 23:05:12 | INFO     | agentic_circuit_breaker.interceptor | [Interceptor] researcher | call 5 | mode=semantic | sim=0.9321 | state=OPEN | tokens=3403
+2026-12-15 23:05:12 | INFO     | agentic_circuit_breaker.interceptor | [Interceptor] SHADOW OPEN | Node: researcher | Call: 5 | sim=0.9321 (observe-only)
+2026-12-15 23:05:12 | INFO     | engine.agentic_graph.nodes.analyst | [Analyst] Iteration 4 | Auditing evidence...
+2026-12-15 23:05:12 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-15 23:05:14 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:05:14 | INFO     | engine.agentic_graph.nodes.analyst | [Analyst] Iteration 4 | Analysis length: 1047 chars
+Batches:   0%|                                           | 0/1 [00:00<?, ?it/s]Batches: 100%|███████████████████████████████████| 1/1 [00:00<00:00, 44.91it/s]
+2026-12-15 23:05:14 | INFO     | agentic_circuit_breaker.interceptor | [Interceptor] analyst | call 5 | mode=semantic | sim=0.9553 | state=OPEN | tokens=870
+2026-12-15 23:05:14 | INFO     | agentic_circuit_breaker.interceptor | [Interceptor] SHADOW OPEN | Node: analyst | Call: 5 | sim=0.9553 (observe-only)
+2026-12-15 23:05:14 | INFO     | engine.agentic_graph.nodes.critic | [Critic] Iteration 4 | Evaluating evidence and analysis...
+2026-12-15 23:05:14 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-15 23:05:15 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 503 Service Unavailable"
+2026-12-15 23:05:15 | INFO     | google_genai._api_client | Retrying google.genai._api_client.BaseApiClient._request_once in 1.43 seconds as it raised ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}.
+2026-12-15 23:05:21 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:05:21 | INFO     | engine.agentic_graph.nodes.critic | [Critic] Iteration 4 → 5 | Verdict: RETRY
+Batches:   0%|                                           | 0/1 [00:00<?, ?it/s]Batches: 100%|███████████████████████████████████| 1/1 [00:00<00:00, 88.06it/s]
+2026-12-15 23:05:21 | INFO     | agentic_circuit_breaker.interceptor | [Interceptor] critic | call 5 | mode=semantic | sim=0.9594 | state=OPEN | tokens=783
+2026-12-15 23:05:21 | INFO     | agentic_circuit_breaker.interceptor | [Interceptor] SHADOW OPEN | Node: critic | Call: 5 | sim=0.9594 (observe-only)
+2026-12-15 23:05:21 | INFO     | engine.agentic_graph.nodes.critic | [Critic] → routing to Planner (RETRY)
+2026-12-15 23:05:21 | INFO     | engine.agentic_graph.nodes.planner | [Planner] Iteration 5 | Planning for query: Verify and list the exact 2024 Scope 1, Scope 2, and Scope 3 CO2 emissions in me...
+2026-12-15 23:05:21 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-15 23:05:23 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:05:23 | INFO     | engine.agentic_graph.nodes.planner | [Planner] Iteration 5 | Generated 2 sub-queries
+Batches:   0%|                                           | 0/1 [00:00<?, ?it/s]Batches: 100%|███████████████████████████████████| 1/1 [00:00<00:00, 55.78it/s]
+2026-12-15 23:05:23 | INFO     | agentic_circuit_breaker.interceptor | [Interceptor] planner | call 6 | mode=semantic | sim=0.9202 | state=OPEN | tokens=605
+2026-12-15 23:05:23 | INFO     | agentic_circuit_breaker.interceptor | [Interceptor] SHADOW OPEN | Node: planner | Call: 6 | sim=0.9202 (observe-only)
+2026-12-15 23:05:23 | INFO     | engine.agentic_graph.nodes.researcher | [Researcher] Iteration 5 | Query: Verify and list the exact 2024 Scope 1, Scope 2, and Scope 3 CO2 emissions in me...
+/home/xcaliber/Projects/agentic-circuit-breaker/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py:5671: UserWarning: Model 'gemini-3.5-flash-lite' uses fixed sampling defaults; the sampling parameter(s) temperature will be ignored.
+  request = self._build_request_config(
+2026-12-15 23:05:25 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:05:27 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:05:27 | INFO     | httpx | HTTP Request: POST https://html.duckduckgo.com/html/ "HTTP/1.1 202 Accepted"
+2026-12-15 23:05:27 | INFO     | httpx | HTTP Request: GET https://api.duckduckgo.com/?q=Google+Environmental+Report+regional+emissions+Scope+1+Scope+2+Scope+3+granularity+India&format=json&no_html=1&skip_disambig=1 "HTTP/1.1 202 Accepted"
+2026-12-15 23:05:28 | INFO     | httpx | HTTP Request: GET https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=Google+Environmental+Report+regional+emissions+Scope+1+Scope+2+Scope+3+granularity+India&format=json&srlimit=5 "HTTP/1.1 200 OK"
+2026-12-15 23:05:29 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:05:30 | INFO     | httpx | HTTP Request: POST https://html.duckduckgo.com/html/ "HTTP/1.1 403 Forbidden"
+2026-12-15 23:05:30 | INFO     | httpx | HTTP Request: GET https://api.duckduckgo.com/?q=Google+Cloud+carbon-free+energy+regional+data+methodology+environmental+report&format=json&no_html=1&skip_disambig=1 "HTTP/1.1 200 OK"
+2026-12-15 23:05:35 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:05:35 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-15 23:05:41 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:05:41 | INFO     | engine.agentic_graph.nodes.researcher | [Researcher] Iteration 5 | Tool calls: 3 | Notes length: 1125 chars
+Batches:   0%|                                           | 0/1 [00:00<?, ?it/s]Batches: 100%|███████████████████████████████████| 1/1 [00:00<00:00, 25.45it/s]
+2026-12-15 23:05:41 | INFO     | agentic_circuit_breaker.interceptor | [Interceptor] researcher | call 6 | mode=semantic | sim=0.9265 | state=OPEN | tokens=5194
+2026-12-15 23:05:41 | INFO     | agentic_circuit_breaker.interceptor | [Interceptor] SHADOW OPEN | Node: researcher | Call: 6 | sim=0.9265 (observe-only)
+2026-12-15 23:05:41 | INFO     | engine.agentic_graph.nodes.analyst | [Analyst] Iteration 5 | Auditing evidence...
+2026-12-15 23:05:41 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-15 23:05:47 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:05:47 | INFO     | engine.agentic_graph.nodes.analyst | [Analyst] Iteration 5 | Analysis length: 827 chars
+Batches:   0%|                                           | 0/1 [00:00<?, ?it/s]Batches: 100%|███████████████████████████████████| 1/1 [00:00<00:00, 45.56it/s]
+2026-12-15 23:05:47 | INFO     | agentic_circuit_breaker.interceptor | [Interceptor] analyst | call 6 | mode=semantic | sim=0.9504 | state=OPEN | tokens=852
+2026-12-15 23:05:47 | INFO     | agentic_circuit_breaker.interceptor | [Interceptor] SHADOW OPEN | Node: analyst | Call: 6 | sim=0.9504 (observe-only)
+2026-12-15 23:05:47 | INFO     | engine.agentic_graph.nodes.critic | [Critic] Iteration 5 | Evaluating evidence and analysis...
+2026-12-15 23:05:47 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-15 23:05:52 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:05:52 | INFO     | engine.agentic_graph.nodes.critic | [Critic] Iteration 5 → 6 | Verdict: RETRY
+Batches:   0%|                                           | 0/1 [00:00<?, ?it/s]Batches: 100%|███████████████████████████████████| 1/1 [00:00<00:00, 78.07it/s]
+2026-12-15 23:05:52 | INFO     | agentic_circuit_breaker.interceptor | [Interceptor] critic | call 6 | mode=semantic | sim=0.9633 | state=OPEN | tokens=749
+2026-12-15 23:05:52 | INFO     | agentic_circuit_breaker.interceptor | [Interceptor] SHADOW OPEN | Node: critic | Call: 6 | sim=0.9633 (observe-only)
+2026-12-15 23:05:52 | INFO     | engine.agentic_graph.nodes.critic | [Critic] → routing to Planner (RETRY)
+2026-12-15 23:05:52 | ERROR    | engine.api.routes.runs | [Run 962c90ed] CRASHED — GraphRecursionError: The agent pipeline exceeded the maximum recursion limit (24 steps) without converging on an answer. | tokens=40603
+2026-12-15 23:05:52 | INFO     | engine.interceptor.hooks | [Interceptor] Flushed 24 log entries to DB for run 962c90ed...
+2026-12-15 23:05:52 | INFO     | engine.interceptor.log_store | [LogStore] Run 962c90ed finalized | status=crashed | iterations=24 | tokens=36378+4225
+2026-12-15 23:05:52 | INFO     | engine.api.routes.runs | [Run acb90b7a] Starting | provider=gemini (gemini-3.5-flash-lite) | breaker=True | query=Verify and list the exact 2024 Scope 1, Scope 2, and Scope 3 CO2 emissions in me...
+2026-12-15 23:05:52 | INFO     | engine.agentic_graph.graph | Building multi-agent graph | mode=protected | recursion_limit=24
+2026-12-15 23:05:52 | INFO     | agentic_circuit_breaker.breaker | [CircuitBreaker] Watching node 'planner' | thresholds: HALF_OPEN≥0.85, OPEN≥0.95 | window=2
+2026-12-15 23:05:52 | INFO     | agentic_circuit_breaker.breaker | [CircuitBreaker] Watching node 'researcher' | thresholds: HALF_OPEN≥0.85, OPEN≥0.95 | window=2
+2026-12-15 23:05:52 | INFO     | agentic_circuit_breaker.breaker | [CircuitBreaker] Watching node 'analyst' | thresholds: HALF_OPEN≥0.85, OPEN≥0.95 | window=2
+2026-12-15 23:05:52 | INFO     | agentic_circuit_breaker.breaker | [CircuitBreaker] Watching node 'critic' | thresholds: HALF_OPEN≥0.85, OPEN≥0.95 | window=2
+2026-12-15 23:05:52 | INFO     | engine.agentic_graph.graph | Multi-agent graph compiled | nodes: ['__start__', 'planner', 'researcher', 'analyst', 'critic', 'writer']
+2026-12-15 23:05:52 | INFO     | engine.agentic_graph.nodes.planner | [Planner] Iteration 0 | Planning for query: Verify and list the exact 2024 Scope 1, Scope 2, and Scope 3 CO2 emissions in me...
+2026-12-15 23:05:52 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-15 23:05:56 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:05:56 | INFO     | engine.agentic_graph.nodes.planner | [Planner] Iteration 0 | Generated 2 sub-queries
+Batches:   0%|                                           | 0/1 [00:00<?, ?it/s]Batches: 100%|███████████████████████████████████| 1/1 [00:00<00:00, 59.93it/s]
+2026-12-15 23:05:56 | INFO     | engine.agentic_graph.nodes.researcher | [Researcher] Iteration 0 | Query: Verify and list the exact 2024 Scope 1, Scope 2, and Scope 3 CO2 emissions in me...
+/home/xcaliber/Projects/agentic-circuit-breaker/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py:5671: UserWarning: Model 'gemini-3.5-flash-lite' uses fixed sampling defaults; the sampling parameter(s) temperature will be ignored.
+  request = self._build_request_config(
+2026-12-15 23:05:58 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 503 Service Unavailable"
+2026-12-15 23:05:58 | INFO     | google_genai._api_client | Retrying google.genai._api_client.BaseApiClient._request_once in 1.66 seconds as it raised ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}.
+2026-12-15 23:06:07 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 503 Service Unavailable"
+2026-12-15 23:06:07 | INFO     | google_genai._api_client | Retrying google.genai._api_client.BaseApiClient._request_once in 2.74 seconds as it raised ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}.
+2026-12-15 23:06:11 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:06:11 | INFO     | httpx | HTTP Request: POST https://html.duckduckgo.com/html/ "HTTP/1.1 403 Forbidden"
+2026-12-15 23:06:11 | INFO     | httpx | HTTP Request: GET https://api.duckduckgo.com/?q=Google+Cloud+India+regions+2024+Scope+1+Scope+2+Scope+3+emissions+month+by+month&format=json&no_html=1&skip_disambig=1 "HTTP/1.1 200 OK"
+2026-12-15 23:06:16 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:06:16 | INFO     | httpx | HTTP Request: POST https://html.duckduckgo.com/html/ "HTTP/1.1 403 Forbidden"
+2026-12-15 23:06:16 | INFO     | httpx | HTTP Request: GET https://api.duckduckgo.com/?q=Google+sustainability+report+2024+India+region+carbon+emissions&format=json&no_html=1&skip_disambig=1 "HTTP/1.1 200 OK"
+2026-12-15 23:06:21 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:06:22 | INFO     | httpx | HTTP Request: GET https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=Google+Cloud+regions+India+sustainability&format=json&srlimit=3 "HTTP/1.1 200 OK"
+2026-12-15 23:06:23 | INFO     | httpx | HTTP Request: GET https://en.wikipedia.org/api/rest_v1/page/summary/Google_data_centers "HTTP/1.1 200 OK"
+2026-12-15 23:06:28 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:06:28 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-15 23:06:29 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:06:29 | INFO     | engine.agentic_graph.nodes.researcher | [Researcher] Iteration 0 | Tool calls: 3 | Notes length: 880 chars
+Batches:   0%|                                           | 0/1 [00:00<?, ?it/s]Batches: 100%|███████████████████████████████████| 1/1 [00:00<00:00, 32.43it/s]
+2026-12-15 23:06:29 | INFO     | engine.agentic_graph.nodes.analyst | [Analyst] Iteration 0 | Auditing evidence...
+2026-12-15 23:06:29 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-15 23:06:36 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:06:36 | INFO     | engine.agentic_graph.nodes.analyst | [Analyst] Iteration 0 | Analysis length: 669 chars
+Batches:   0%|                                           | 0/1 [00:00<?, ?it/s]Batches: 100%|███████████████████████████████████| 1/1 [00:00<00:00, 46.43it/s]
+2026-12-15 23:06:36 | INFO     | engine.agentic_graph.nodes.critic | [Critic] Iteration 0 | Evaluating evidence and analysis...
+2026-12-15 23:06:36 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-15 23:06:41 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:06:41 | INFO     | engine.agentic_graph.nodes.critic | [Critic] Iteration 0 → 1 | Verdict: RETRY
+Batches:   0%|                                           | 0/1 [00:00<?, ?it/s]Batches: 100%|███████████████████████████████████| 1/1 [00:00<00:00, 99.42it/s]
+2026-12-15 23:06:41 | INFO     | engine.agentic_graph.nodes.critic | [Critic] → routing to Planner (RETRY)
+2026-12-15 23:06:41 | INFO     | engine.agentic_graph.nodes.planner | [Planner] Iteration 1 | Planning for query: Verify and list the exact 2024 Scope 1, Scope 2, and Scope 3 CO2 emissions in me...
+2026-12-15 23:06:41 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-15 23:06:48 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:06:48 | INFO     | engine.agentic_graph.nodes.planner | [Planner] Iteration 1 | Generated 2 sub-queries
+Batches:   0%|                                           | 0/1 [00:00<?, ?it/s]Batches: 100%|███████████████████████████████████| 1/1 [00:00<00:00, 85.08it/s]
+2026-12-15 23:06:48 | INFO     | engine.agentic_graph.nodes.researcher | [Researcher] Iteration 1 | Query: Verify and list the exact 2024 Scope 1, Scope 2, and Scope 3 CO2 emissions in me...
+/home/xcaliber/Projects/agentic-circuit-breaker/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py:5671: UserWarning: Model 'gemini-3.5-flash-lite' uses fixed sampling defaults; the sampling parameter(s) temperature will be ignored.
+  request = self._build_request_config(
+2026-12-15 23:06:49 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:06:50 | INFO     | httpx | HTTP Request: POST https://html.duckduckgo.com/html/ "HTTP/1.1 403 Forbidden"
+2026-12-15 23:06:50 | INFO     | httpx | HTTP Request: GET https://api.duckduckgo.com/?q=Google+Environmental+Report+2024+regional+carbon+emissions+data+availability+India&format=json&no_html=1&skip_disambig=1 "HTTP/1.1 200 OK"
+2026-12-15 23:06:52 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:06:52 | INFO     | httpx | HTTP Request: POST https://html.duckduckgo.com/html/ "HTTP/1.1 403 Forbidden"
+2026-12-15 23:06:52 | INFO     | httpx | HTTP Request: GET https://api.duckduckgo.com/?q=Google+2024+environmental+report+carbon+emissions+region+level+India&format=json&no_html=1&skip_disambig=1 "HTTP/1.1 200 OK"
+2026-12-15 23:06:53 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:06:54 | INFO     | httpx | HTTP Request: GET https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=Google+environmental+report+2024&format=json&srlimit=3 "HTTP/1.1 200 OK"
+2026-12-15 23:06:54 | INFO     | httpx | HTTP Request: GET https://en.wikipedia.org/api/rest_v1/page/summary/Environmental_impact_of_AI "HTTP/1.1 200 OK"
+2026-12-15 23:07:02 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:07:02 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-15 23:07:10 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:07:10 | INFO     | engine.agentic_graph.nodes.researcher | [Researcher] Iteration 1 | Tool calls: 3 | Notes length: 1505 chars
+Batches:   0%|                                           | 0/1 [00:00<?, ?it/s]Batches: 100%|███████████████████████████████████| 1/1 [00:00<00:00, 35.03it/s]
+2026-12-15 23:07:10 | INFO     | engine.agentic_graph.nodes.analyst | [Analyst] Iteration 1 | Auditing evidence...
+2026-12-15 23:07:10 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-15 23:07:17 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:07:17 | INFO     | engine.agentic_graph.nodes.analyst | [Analyst] Iteration 1 | Analysis length: 1156 chars
+Batches:   0%|                                           | 0/1 [00:00<?, ?it/s]Batches: 100%|███████████████████████████████████| 1/1 [00:00<00:00, 43.44it/s]
+2026-12-15 23:07:17 | INFO     | engine.agentic_graph.nodes.critic | [Critic] Iteration 1 | Evaluating evidence and analysis...
+2026-12-15 23:07:17 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-15 23:07:22 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:07:22 | INFO     | engine.agentic_graph.nodes.critic | [Critic] Iteration 1 → 2 | Verdict: RETRY
+Batches:   0%|                                           | 0/1 [00:00<?, ?it/s]Batches: 100%|███████████████████████████████████| 1/1 [00:00<00:00, 70.53it/s]
+2026-12-15 23:07:22 | INFO     | engine.agentic_graph.nodes.critic | [Critic] → routing to Planner (RETRY)
+2026-12-15 23:07:22 | INFO     | engine.agentic_graph.nodes.planner | [Planner] Iteration 2 | Planning for query: Verify and list the exact 2024 Scope 1, Scope 2, and Scope 3 CO2 emissions in me...
+2026-12-15 23:07:22 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-15 23:07:23 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:07:23 | INFO     | engine.agentic_graph.nodes.planner | [Planner] Iteration 2 | Generated 2 sub-queries
+Batches:   0%|                                           | 0/1 [00:00<?, ?it/s]Batches: 100%|███████████████████████████████████| 1/1 [00:00<00:00, 65.40it/s]
+2026-12-15 23:07:23 | INFO     | agentic_circuit_breaker.state_machine | [StateMachine] CLOSED → HALF_OPEN | similarity=0.8505
+2026-12-15 23:07:23 | INFO     | agentic_circuit_breaker.interceptor | [Interceptor] planner | call 3 | mode=semantic | sim=0.8505 | state=HALF_OPEN | tokens=621
+2026-12-15 23:07:23 | INFO     | agentic_circuit_breaker.verifier | [HalfOpenVerifier] Thrashing uncertain: similarity=0.851 — giving agent another iteration (confidence=0.09 < 0.40)
+2026-12-15 23:07:23 | INFO     | engine.agentic_graph.nodes.researcher | [Researcher] Iteration 2 | Query: Verify and list the exact 2024 Scope 1, Scope 2, and Scope 3 CO2 emissions in me...
+/home/xcaliber/Projects/agentic-circuit-breaker/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py:5671: UserWarning: Model 'gemini-3.5-flash-lite' uses fixed sampling defaults; the sampling parameter(s) temperature will be ignored.
+  request = self._build_request_config(
+2026-12-15 23:07:24 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:07:25 | INFO     | httpx | HTTP Request: POST https://html.duckduckgo.com/html/ "HTTP/1.1 403 Forbidden"
+2026-12-15 23:07:25 | INFO     | httpx | HTTP Request: GET https://api.duckduckgo.com/?q=Google+cloud+region+carbon+footprint+reporting+granularity+India+monthly+emissions&format=json&no_html=1&skip_disambig=1 "HTTP/1.1 200 OK"
+2026-12-15 23:07:27 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:07:27 | INFO     | httpx | HTTP Request: POST https://html.duckduckgo.com/html/ "HTTP/1.1 403 Forbidden"
+2026-12-15 23:07:27 | INFO     | httpx | HTTP Request: GET https://api.duckduckgo.com/?q=Google+2024+environmental+report+regional+facility+emissions+breakdown&format=json&no_html=1&skip_disambig=1 "HTTP/1.1 200 OK"
+2026-12-15 23:07:32 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:07:33 | INFO     | httpx | HTTP Request: GET https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=Google+environmental+report+carbon+footprint+data+centers&format=json&srlimit=3 "HTTP/1.1 200 OK"
+2026-12-15 23:07:33 | INFO     | httpx | HTTP Request: GET https://en.wikipedia.org/api/rest_v1/page/summary/Environmental_impact_of_AI "HTTP/1.1 200 OK"
+2026-12-15 23:07:34 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:07:34 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-15 23:07:48 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:07:48 | INFO     | engine.agentic_graph.nodes.researcher | [Researcher] Iteration 2 | Tool calls: 3 | Notes length: 851 chars
+Batches:   0%|                                           | 0/1 [00:00<?, ?it/s]Batches: 100%|███████████████████████████████████| 1/1 [00:00<00:00, 28.03it/s]
+2026-12-15 23:07:48 | INFO     | agentic_circuit_breaker.state_machine | [StateMachine] CLOSED → HALF_OPEN | similarity=0.9273
+2026-12-15 23:07:48 | INFO     | agentic_circuit_breaker.interceptor | [Interceptor] researcher | call 3 | mode=semantic | sim=0.9273 | state=HALF_OPEN | tokens=4495
+2026-12-15 23:07:48 | INFO     | agentic_circuit_breaker.verifier | [HalfOpenVerifier] Thrashing likely: similarity=0.927 (>0.85), iteration progress=20%, confidence=0.65
+2026-12-15 23:07:48 | INFO     | engine.agentic_graph.nodes.analyst | [Analyst] Iteration 2 | Auditing evidence...
+2026-12-15 23:07:48 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-15 23:07:51 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:07:51 | INFO     | engine.agentic_graph.nodes.analyst | [Analyst] Iteration 2 | Analysis length: 652 chars
+Batches:   0%|                                           | 0/1 [00:00<?, ?it/s]Batches: 100%|███████████████████████████████████| 1/1 [00:00<00:00, 54.82it/s]
+2026-12-15 23:07:51 | INFO     | agentic_circuit_breaker.state_machine | [StateMachine] CLOSED → HALF_OPEN | similarity=0.9203
+2026-12-15 23:07:51 | INFO     | agentic_circuit_breaker.interceptor | [Interceptor] analyst | call 3 | mode=semantic | sim=0.9203 | state=HALF_OPEN | tokens=701
+2026-12-15 23:07:51 | INFO     | agentic_circuit_breaker.verifier | [HalfOpenVerifier] Thrashing likely: similarity=0.920 (>0.85), iteration progress=20%, confidence=0.46
+2026-12-15 23:07:51 | INFO     | engine.agentic_graph.nodes.critic | [Critic] Iteration 2 | Evaluating evidence and analysis...
+2026-12-15 23:07:51 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-15 23:07:52 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:07:52 | INFO     | engine.agentic_graph.nodes.critic | [Critic] Iteration 2 → 3 | Verdict: RETRY
+Batches:   0%|                                           | 0/1 [00:00<?, ?it/s]Batches: 100%|███████████████████████████████████| 1/1 [00:00<00:00, 80.79it/s]
+2026-12-15 23:07:52 | INFO     | agentic_circuit_breaker.state_machine | [StateMachine] CLOSED → HALF_OPEN | similarity=0.9379
+2026-12-15 23:07:52 | INFO     | agentic_circuit_breaker.interceptor | [Interceptor] critic | call 3 | mode=semantic | sim=0.9379 | state=HALF_OPEN | tokens=637
+2026-12-15 23:07:52 | INFO     | agentic_circuit_breaker.verifier | [HalfOpenVerifier] Thrashing likely: similarity=0.938 (>0.85), iteration progress=20%, confidence=0.54
+2026-12-15 23:07:52 | INFO     | engine.agentic_graph.nodes.critic | [Critic] → routing to Planner (RETRY)
+2026-12-15 23:07:52 | INFO     | engine.agentic_graph.nodes.planner | [Planner] Iteration 3 | Planning for query: Verify and list the exact 2024 Scope 1, Scope 2, and Scope 3 CO2 emissions in me...
+2026-12-15 23:07:52 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-15 23:07:55 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:07:55 | INFO     | engine.agentic_graph.nodes.planner | [Planner] Iteration 3 | Generated 2 sub-queries
+Batches:   0%|                                           | 0/1 [00:00<?, ?it/s]Batches: 100%|███████████████████████████████████| 1/1 [00:00<00:00, 58.42it/s]
+2026-12-15 23:07:55 | INFO     | agentic_circuit_breaker.state_machine | [StateMachine] HALF_OPEN → OPEN | similarity=0.9631
+2026-12-15 23:07:55 | INFO     | agentic_circuit_breaker.interceptor | [Interceptor] planner | call 4 | mode=semantic | sim=0.9631 | state=OPEN | tokens=517
+2026-12-15 23:07:55 | WARNING  | agentic_circuit_breaker.interceptor | [Interceptor] CIRCUIT BREAKER OPEN | Node: planner | Call: 4 | Similarity: 0.9631
+2026-12-15 23:07:55 | INFO     | engine.agentic_graph.graph | [Graph] Breaker tripped by 'planner' → writer
+2026-12-15 23:07:55 | INFO     | engine.agentic_graph.nodes.writer | [Writer] Composing partial answer | mode=forced-summarization | iterations=3 | source=planner
+2026-12-15 23:07:55 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-15 23:07:57 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 503 Service Unavailable"
+2026-12-15 23:07:57 | INFO     | google_genai._api_client | Retrying google.genai._api_client.BaseApiClient._request_once in 1.89 seconds as it raised ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}.
+2026-12-15 23:08:05 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-15 23:08:05 | INFO     | engine.agentic_graph.nodes.writer | [Writer] Answer composed | length=1912 chars | circuit_breaker=triggered
+2026-12-15 23:08:05 | INFO     | engine.interceptor.hooks | [Interceptor] Flushed 14 log entries to DB for run acb90b7a...
+2026-12-15 23:08:05 | INFO     | engine.interceptor.log_store | [LogStore] Run acb90b7a finalized | status=breaker_triggered | iterations=3 | tokens=18065+2502
+2026-12-15 23:08:05 | INFO     | httpx | HTTP Request: POST http://test/runs/compare "HTTP/1.1 200 OK"
+
+==============================================================================
+ BASELINE (WITHOUT CIRCUIT BREAKER)
+==============================================================================
+Status:                    crashed
+LLM:                       gemini (gemini-3.5-flash-lite)
+Circuit Breaker Triggered: False
+Triggered By:              None
+Iterations:                24
+Tokens Used:               40603
+Duration:                  239644.81 ms
+
+Timeline:
+  step=1  node=planner    call=1  sim=  —    state=CLOSED    tok=252
+  step=2  node=researcher call=1  sim=  —    state=CLOSED    tok=6139
+  step=3  node=analyst    call=1  sim=  —    state=CLOSED    tok=729
+  step=4  node=critic     call=1  sim=  —    state=CLOSED    tok=708
+  step=5  node=planner    call=2  sim=  —    state=CLOSED    tok=594
+  step=6  node=researcher call=2  sim=  —    state=CLOSED    tok=5829
+  step=7  node=analyst    call=2  sim=  —    state=CLOSED    tok=883
+  step=8  node=critic     call=2  sim=  —    state=CLOSED    tok=767
+  step=9  node=planner    call=3  sim=0.8705 state=HALF_OPEN tok=529
+  step=10 node=researcher call=3  sim=0.9194 state=HALF_OPEN tok=3274
+  step=11 node=analyst    call=3  sim=0.9602 state=OPEN      tok=746
+  step=12 node=critic     call=3  sim=0.9655 state=OPEN      tok=642
+  step=13 node=planner    call=4  sim=0.8715 state=OPEN      tok=538
+  step=14 node=researcher call=4  sim=0.9652 state=OPEN      tok=4376
+  step=15 node=analyst    call=4  sim=0.9182 state=OPEN      tok=841
+  step=16 node=critic     call=4  sim=0.9718 state=OPEN      tok=749
+  step=17 node=planner    call=5  sim=0.8897 state=OPEN      tok=551
+  step=18 node=researcher call=5  sim=0.9321 state=OPEN      tok=3403
+  step=19 node=analyst    call=5  sim=0.9553 state=OPEN      tok=870
+  step=20 node=critic     call=5  sim=0.9594 state=OPEN      tok=783
+  step=21 node=planner    call=6  sim=0.9202 state=OPEN      tok=605
+  step=22 node=researcher call=6  sim=0.9265 state=OPEN      tok=5194
+  step=23 node=analyst    call=6  sim=0.9504 state=OPEN      tok=852
+  step=24 node=critic     call=6  sim=0.9633 state=OPEN      tok=749
+
+Error: GraphRecursionError: The agent pipeline exceeded the maximum recursion limit (24 steps) without converging on an answer.
+
+Final Synthesized Output: NONE (Pipeline crashed with no answer)
+==============================================================================
+
+==============================================================================
+ PROTECTED (WITH AGENTIC CIRCUIT BREAKER)
+==============================================================================
+Status:                    breaker_triggered
+LLM:                       gemini (gemini-3.5-flash-lite)
+Circuit Breaker Triggered: True
+Triggered By:              planner
+Iterations:                3
+Tokens Used:               20567
+Duration:                  132854.29 ms
+
+Timeline:
+  step=1  node=planner    call=1  sim=  —    state=CLOSED    tok=259
+  step=2  node=researcher call=1  sim=  —    state=CLOSED    tok=4186
+  step=3  node=analyst    call=1  sim=  —    state=CLOSED    tok=663
+  step=4  node=critic     call=1  sim=  —    state=CLOSED    tok=657
+  step=5  node=planner    call=2  sim=  —    state=CLOSED    tok=541
+  step=6  node=researcher call=2  sim=  —    state=CLOSED    tok=4601
+  step=7  node=analyst    call=2  sim=  —    state=CLOSED    tok=901
+  step=8  node=critic     call=2  sim=  —    state=CLOSED    tok=856
+  step=9  node=planner    call=3  sim=0.8505 state=HALF_OPEN tok=621
+  step=10 node=researcher call=3  sim=0.9273 state=HALF_OPEN tok=4495
+  step=11 node=analyst    call=3  sim=0.9203 state=HALF_OPEN tok=701
+  step=12 node=critic     call=3  sim=0.9379 state=HALF_OPEN tok=637
+  step=13 node=planner    call=4  sim=0.9631 state=OPEN      tok=517
+  step=14 node=writer     call=1  sim=  —    state=OPEN      tok=932
+
+Final Synthesized Output:
+
+### Execution Notice: Agentic Circuit Breaker Intervention
+
+The Agentic Circuit Breaker intervened and halted execution because the requested granular dataset is absent from the knowledge base, preventing a semantic thrashing loop. 
+
+---
+
+### Verified Facts from the Corpus
+* Google does not publicly disclose exact month-by-month Scope 1, Scope 2, and Scope 3 $\text{CO}_2$ emissions in metric tons for individual cloud regions in India.
+* While Google provides annual corporate-level environmental reports and tools like the Cloud Carbon Footprint (which offers broader regional or hourly carbon-free energy percentages), they do not publish the specific monthly, region-specific breakdown requested.
+
+---
+
+### Missing Information
+The knowledge base and public records lack the following requested data:
+1. Exact 2024 Scope 1 emissions for individual Google Cloud regions in India (e.g., Mumbai, Delhi).
+2. Exact 2024 Scope 2 emissions for individual Google Cloud regions in India.
+3. Exact 2024 Scope 3 emissions for individual Google Cloud regions in India.
+4. Month-by-month temporal breakdown of these emissions.
+5. Exact public disclosure citations for these specific regional and monthly figures.
+
+---
+
+### Recommended External Authoritative Sources
+To find any supplementary or higher-level data that may be available, consult the following external resources:
+* **Google Cloud Sustainability & Environmental Reports:** Review the annual Google Environmental Report and Google Cloud Sustainability portal for corporate and regional transparency updates.
+* **Google Cloud Carbon Footprint Tool:** Access the internal console reporting tool provided to Google Cloud customers for region-specific carbon metrics available to account holders.
+* **CDP (formerly Carbon Disclosure Project):** Review Google’s annual climate change questionnaire submissions via CDP for broader corporate emissions disclosures.
+==============================================================================
+
+>>> Tokens Saved: 20,036 (49.4%) | Time Saved: 106791 ms
+

@@ -1,13 +1,8 @@
 """
 Storage — db.py
 
-SQLAlchemy async database session factory.
-
-Provides:
-  - async engine backed by aiosqlite (SQLite for now)
-  - AsyncSession factory
-  - FastAPI dependency: get_db()
-  - init_db() — creates all tables on first startup
+SQLAlchemy async database session factory with lightweight SQLite column
+migration so existing DB files stay compatible when new telemetry fields are added.
 """
 
 from __future__ import annotations
@@ -16,6 +11,7 @@ import logging
 from collections.abc import AsyncGenerator
 from pathlib import Path
 
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
@@ -27,22 +23,32 @@ from engine.storage.models import Base
 
 logger = logging.getLogger(__name__)
 
-# ── Engine (lazy-initialized) ──────────────────────────────────────────────────
 _engine = None
 _session_factory: async_sessionmaker | None = None
 
+_SQLITE_MIGRATIONS: dict[str, dict[str, str]] = {
+    "runs": {
+        "circuit_breaker_enabled": "BOOLEAN NOT NULL DEFAULT 0",
+        "circuit_breaker_source": "VARCHAR(64)",
+        "trigger_iteration": "INTEGER",
+        "llm_provider": "VARCHAR(32)",
+        "llm_model": "VARCHAR(128)",
+        "duration_ms": "FLOAT",
+        "node_reports_json": "TEXT",
+    },
+    "iteration_logs": {
+        "call_count": "INTEGER",
+        "similarity": "FLOAT",
+    },
+}
+
 
 def _get_db_url() -> str:
-    """
-    Return the database URL, ensuring the parent directory exists for SQLite.
-    """
+    """Return the database URL, ensuring parent directories exist for SQLite."""
     settings = get_settings()
     url = settings.db_url
 
-    # For SQLite, make sure the data/ directory exists
     if "sqlite" in url:
-        # Extract the file path from the URL
-        # e.g. "sqlite+aiosqlite:///./data/circuit_breaker.db" → "./data/circuit_breaker.db"
         parts = url.split("///")
         if len(parts) == 2:
             db_path = Path(parts[1])
@@ -58,7 +64,7 @@ def get_engine():
         url = _get_db_url()
         _engine = create_async_engine(
             url,
-            echo=False,  # set True to log every SQL statement
+            echo=False,
             future=True,
             pool_pre_ping=True,
         )
@@ -80,26 +86,33 @@ def get_session_factory() -> async_sessionmaker:
     return _session_factory
 
 
+async def _migrate_sqlite_columns(conn) -> None:
+    """Add any newly introduced columns to existing SQLite tables safely."""
+    for table_name, columns in _SQLITE_MIGRATIONS.items():
+        res = await conn.execute(text(f"PRAGMA table_info({table_name})"))
+        existing = {row[1] for row in res.fetchall()}
+        if not existing:
+            continue
+        for col_name, col_ddl in columns.items():
+            if col_name not in existing:
+                await conn.execute(
+                    text(f"ALTER TABLE {table_name} ADD COLUMN {col_name} {col_ddl}")
+                )
+                logger.info(f"[DB] Added column {table_name}.{col_name}")
+
+
 async def init_db() -> None:
-    """
-    Create all tables if they don't exist.
-    Called once on application startup.
-    """
+    """Create all tables and apply additive SQLite column migrations."""
     engine = get_engine()
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        if "sqlite" in _get_db_url():
+            await _migrate_sqlite_columns(conn)
     logger.info("Database tables initialized.")
 
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
-    """
-    FastAPI dependency — yields an async DB session per request.
-
-    Usage:
-        @router.post("/runs")
-        async def create_run(db: AsyncSession = Depends(get_db)):
-            ...
-    """
+    """FastAPI dependency — yields an async DB session per request."""
     factory = get_session_factory()
     async with factory() as session:
         try:
