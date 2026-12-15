@@ -4,15 +4,33 @@ version = "0.1.0"
 description = "Detect and interrupt semantic thrashing loops in LangGraph multi-agent pipelines"
 requires-python = ">=3.11"
 readme = "README.md"
-license = {text = "MIT"}
-keywords = ["langgraph", "circuit-breaker", "multi-agent", "thrashing", "llm"]
+license = { text = "MIT" }
+authors = [
+    { name = "Harshal Patil" },
+    { name = "Piyush Patil" },
+    { name = "Sayali Pawar" },
+    { name = "Shreya Mahadik" },
+]
+keywords = [
+    "langgraph",
+    "circuit-breaker",
+    "multi-agent",
+    "thrashing",
+    "llm",
+    "rag",
+    "agents",
+]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Typing :: Typed",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
 ]
 
 dependencies = [
@@ -25,9 +43,15 @@ dependencies = [
     "numpy>=1.26",
 ]
 
+[project.urls]
+Homepage = "https://github.com/artnharsh/agentic-circuit-breaker"
+Repository = "https://github.com/artnharsh/agentic-circuit-breaker"
+Issues = "https://github.com/artnharsh/agentic-circuit-breaker/issues"
+
 [project.optional-dependencies]
 openai = ["langchain-openai>=0.2"]
 anthropic = ["langchain-anthropic>=0.2"]
+google = ["langchain-google-genai>=2.0"]
 dev = [
     "pytest>=8.0",
     "pytest-asyncio>=0.23",

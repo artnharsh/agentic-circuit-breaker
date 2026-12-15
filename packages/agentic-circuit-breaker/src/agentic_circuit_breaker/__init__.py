@@ -7,7 +7,7 @@ interrupts semantic thrashing loops with per-node observability.
 
 from __future__ import annotations
 
-from .breaker import CircuitBreaker
+from .breaker import BreakerSession, CircuitBreaker
 from .config import BreakerConfig
 from .embeddings import EmbeddingService
 from .interceptor import NodeInterceptor, NodeTracker
@@ -26,6 +26,7 @@ from .verifier import HalfOpenVerifier, VerifierResult
 
 __all__ = [
     "BreakerConfig",
+    "BreakerSession",
     "BreakerState",
     "CircuitBreaker",
     "CircuitBreakerStateMachine",

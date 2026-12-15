@@ -1,4 +1,4 @@
-.PHONY: help install dev dashboard-install dashboard-dev test lint format seed-corpus clean demo demo-crash demo-protected demo-normal
+.PHONY: help install dev dashboard-install dashboard-dev build-lib test lint format seed-corpus clean demo demo-crash demo-protected demo-normal
 
 ENGINE_DIR := apps/engine
 
@@ -38,6 +38,10 @@ dashboard-install: ## Install React dashboard npm dependencies
 
 dashboard-dev: ## Start the React dashboard dev server (http://localhost:5173)
 	cd apps/dashboard && npm run dev
+
+build-lib: ## Build standalone wheel & sdist for agentic-circuit-breaker
+	rm -rf dist/agentic-circuit-breaker
+	uv build --package agentic-circuit-breaker --out-dir dist/agentic-circuit-breaker
 
 test: ## Run all tests across library and engine
 	$(PYTEST) packages/agentic-circuit-breaker/tests/ apps/engine/tests/ -v

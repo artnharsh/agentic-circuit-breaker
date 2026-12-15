@@ -388,3 +388,145 @@ class TestLangGraphIntegration:
             enable_half_open=False,
         )
         assert fsm_one_stage.update(0.88) == BreakerState.OPEN
+
+
+class _AsyncTestState(TypedDict):
+    query: str
+    research_notes: str
+    iteration: int
+    circuit_breaker_triggered: bool
+    circuit_breaker_source: str | None
+    final_output: str
+
+
+class _ConcurrentTestState(TypedDict):
+    mode: str
+    output: str
+    step: int
+    circuit_breaker_triggered: bool
+
+
+class TestAsyncAndConcurrencyIntegration:
+    @pytest.mark.asyncio
+    async def test_async_watch_and_wrap_with_ainvoke(self):
+        """Async nodes wrapped via cb.watch() or cb.wrap() trigger properly under ainvoke."""
+        import asyncio
+        import inspect
+
+        def deterministic_embed(text: str) -> list[float]:
+            if "stuck" in text:
+                return [1.0, 0.0]
+            return [0.0, 1.0]
+
+        async def async_researcher(state: _AsyncTestState) -> dict:
+            await asyncio.sleep(0)
+            return {
+                "research_notes": "stuck same passage repeatedly",
+                "iteration": state["iteration"] + 1,
+            }
+
+        async def async_writer(state: _AsyncTestState) -> dict:
+            await asyncio.sleep(0)
+            return {"final_output": f"handled:{state.get('circuit_breaker_source')}"}
+
+        def route_researcher(state: _AsyncTestState) -> str:
+            if state.get("circuit_breaker_triggered") or state["iteration"] >= 6:
+                return "writer"
+            return "researcher"
+
+        cb = CircuitBreaker(
+            similarity_window=1,
+            embed_fn=deterministic_embed,
+            watch_nodes=["researcher"],
+            on_open="flag",
+        )
+        assert inspect.iscoroutinefunction(cb.watch(async_researcher, name="researcher"))
+
+        wf = StateGraph(_AsyncTestState)
+        wf.add_node("researcher", async_researcher)
+        wf.add_node("writer", async_writer)
+        wf.add_edge(START, "researcher")
+        wf.add_conditional_edges("researcher", route_researcher)
+        wf.add_edge("writer", END)
+        compiled = cb.wrap(wf.compile())
+
+        result = await compiled.ainvoke(
+            {
+                "query": "test async",
+                "research_notes": "",
+                "iteration": 0,
+                "circuit_breaker_triggered": False,
+                "circuit_breaker_source": None,
+                "final_output": "",
+            }
+        )
+
+        assert result["circuit_breaker_triggered"] is True
+        assert result["circuit_breaker_source"] == "researcher"
+        assert result["final_output"] == "handled:researcher"
+        report = cb.report()
+        assert report.breaker_triggered is True
+        assert report.triggered_by == "researcher"
+        assert report.node_reports["researcher"].call_count == 2
+
+    @pytest.mark.asyncio
+    async def test_concurrent_sessions_isolate_telemetry(self):
+        """Concurrent asyncio tasks sharing one wrapped graph do not bleed state."""
+        import asyncio
+
+        def embed_by_text(text: str) -> list[float]:
+            if text.startswith("repeat"):
+                return [1.0, 0.0]
+            step_idx = len(text) % 4
+            vec = [0.0, 0.0, 0.0, 0.0]
+            vec[step_idx] = 1.0
+            return vec
+
+        async def worker_node(state: _ConcurrentTestState) -> dict:
+            await asyncio.sleep(0.01)
+            next_step = state["step"] + 1
+            if state["mode"] == "loop":
+                return {"output": "repeat same sentence", "step": next_step}
+            return {"output": "x" * next_step, "step": next_step}
+
+        def route(state: _ConcurrentTestState) -> str:
+            if state.get("circuit_breaker_triggered") or state["step"] >= 3:
+                return END
+            return "worker"
+
+        cb = CircuitBreaker(
+            similarity_window=1,
+            embed_fn=embed_by_text,
+            watch_nodes=["worker"],
+            on_open="flag",
+        )
+        wf = StateGraph(_ConcurrentTestState)
+        wf.add_node("worker", cb.watch(worker_node, name="worker"))
+        wf.add_edge(START, "worker")
+        wf.add_conditional_edges("worker", route)
+        graph = wf.compile()
+
+        async def run_one(mode: str):
+            async with cb.session() as session:
+                res = await graph.ainvoke(
+                    {
+                        "mode": mode,
+                        "output": "",
+                        "step": 0,
+                        "circuit_breaker_triggered": False,
+                    }
+                )
+                return res, session.report()
+
+        (res_loop, rep_loop), (res_ok, rep_ok) = await asyncio.gather(
+            run_one("loop"),
+            run_one("clean"),
+        )
+
+        assert res_loop["circuit_breaker_triggered"] is True
+        assert rep_loop.breaker_triggered is True
+        assert rep_loop.triggered_by == "worker"
+
+        assert res_ok["circuit_breaker_triggered"] is False
+        assert rep_ok.breaker_triggered is False
+        assert rep_ok.node_reports["worker"].call_count == 3

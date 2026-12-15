@@ -1,74 +1,97 @@
 """
 CircuitBreaker — the main user-facing class.
 
-This is the primary entry point for the library. Users create a
-CircuitBreaker instance, wrap their LangGraph node functions with
-cb.watch(), and get a RunReport after the pipeline completes.
-
-Usage:
-    from agentic_circuit_breaker import CircuitBreaker
-
-    cb = CircuitBreaker(
-        half_open_threshold=0.85,
-        open_threshold=0.95,
-        similarity_window=2,
-    )
-
-    workflow = StateGraph(MyState)
-    workflow.add_node("researcher", cb.watch(researcher_fn))
-    workflow.add_node("critic", cb.watch(critic_fn))
-    workflow.add_node("writer", writer_fn)  # not watched
-    # ... add edges ...
-    graph = workflow.compile()
-
-    result = graph.invoke({"query": "..."})
-    report = cb.report()
-    print(report.summary())
+Supports synchronous and asynchronous LangGraph nodes, full-graph wrapping,
+and concurrency-safe per-request sessions via `with cb.session() as session:`.
 """
 
 from __future__ import annotations
 
+import asyncio
+import contextvars
+import functools
 import logging
 import time
 from collections.abc import Callable
-from typing import Any
+from typing import Any, Self
 
 from .config import BreakerConfig
 from .embeddings import EmbeddingService
-from .interceptor import NodeInterceptor, NodeTracker
-from .state_machine import CircuitBreakerStateMachine
-from .types import (
-    NodeReport,
-    RunReport,
-    StepEvent,
-    TokenUsage,
+from .interceptor import (
+    NodeInterceptor,
+    RunSessionState,
+    is_async_callable,
+    make_watched_callable,
 )
+from .types import RunReport, StepEvent
 
 logger = logging.getLogger(__name__)
 
 
+class BreakerSession:
+    """
+    Isolated execution scope for one graph invocation on a shared CircuitBreaker.
+
+    Safe across concurrent `asyncio` tasks and worker threads via `ContextVar`:
+        with cb.session() as session:
+            result = await protected_graph.ainvoke({"query": q})
+            report = session.report()
+    """
+
+    def __init__(
+        self,
+        breaker: CircuitBreaker,
+        watched_nodes: tuple[str, ...],
+    ) -> None:
+        self._breaker = breaker
+        self._state = RunSessionState(start_time=time.time())
+        for name in watched_nodes:
+            self._state.get_or_create_tracker(name, breaker.config)
+        self._token: contextvars.Token[RunSessionState | None] | None = None
+
+    def __enter__(self) -> Self:
+        self._token = self._breaker._active_session.set(self._state)
+        return self
+
+    def __exit__(self, exc_type: object, exc_val: object, exc_tb: object) -> None:
+        self._breaker._last_report = self.report()
+        if self._token is not None:
+            self._breaker._active_session.reset(self._token)
+            self._token = None
+
+    async def __aenter__(self) -> Self:
+        return self.__enter__()
+
+    async def __aexit__(self, exc_type: object, exc_val: object, exc_tb: object) -> None:
+        self.__exit__(exc_type, exc_val, exc_tb)
+
+    def report(self) -> RunReport:
+        """Build a RunReport isolated strictly to this session."""
+        return self._state.build_report(time.time())
+
+    @property
+    def step_history(self) -> list[StepEvent]:
+        """Chronological StepEvents emitted inside this session."""
+        return list(self._state.step_history)
+
+    @property
+    def is_triggered(self) -> bool:
+        """True if the circuit breaker fired inside this session."""
+        return bool(self._state.global_state.get("triggered", False))
+
+    @property
+    def triggered_by(self) -> str | None:
+        """Culprit node name that triggered the breaker inside this session."""
+        src = self._state.global_state.get("source")
+        return str(src) if src is not None else None
+
+
 class CircuitBreaker:
     """
-    Detects and interrupts semantic thrashing in LangGraph multi-agent pipelines.
+    Detects and interrupts semantic thrashing loops in LangGraph multi-agent pipelines.
 
-    Wrap your node functions with ``cb.watch()`` to monitor them for repeated
-    outputs. When a node produces outputs that are too similar to its previous
-    outputs (measured by cosine similarity of sentence embeddings), the circuit
-    breaker fires.
-
-    Each watched node gets its own independent finite state machine (FSM),
-    so you can pinpoint exactly *which* agent is stuck in a loop.
-
-    Args:
-        half_open_threshold: Cosine similarity >= this enters HALF_OPEN. Default: 0.85.
-        open_threshold: Cosine similarity >= this triggers OPEN. Default: 0.95.
-        similarity_window: Compare N-th output to (N - window)-th. Default: 2.
-        embedding_model: Sentence-transformer model name. Default: "all-MiniLM-L6-v2".
-        embed_fn: Custom embedding function (overrides embedding_model).
-        on_open: Intervention strategy - "flag", "abort", or callable. Default: "flag".
-        watch_nodes: List of node names to monitor. None = all watched nodes.
-        text_extractor: Custom function (node_name, result, state) -> str.
-        max_iterations: Hard cap on iterations per node. None = no cap.
+    Wrap individual nodes (`cb.watch(fn)`) or an entire graph (`cb.wrap(graph)`),
+    and use `cb.session()` when handling concurrent requests against a shared graph.
     """
 
     def __init__(self, **kwargs: Any) -> None:
@@ -80,16 +103,25 @@ class CircuitBreaker:
             custom_fn=self._config.embed_fn,
         )
 
-        self._trackers: dict[str, NodeTracker] = {}
-        self._global_state: dict[str, Any] = {}
-        self._step_history: list[StepEvent] = []
-        self._start_time: float | None = None
+        self._default_state = RunSessionState()
+        # Keep compatibility attributes pointing at the default run state
+        self._trackers = self._default_state.trackers
+        self._global_state = self._default_state.global_state
+        self._step_history = self._default_state.step_history
+        self._active_session: contextvars.ContextVar[RunSessionState | None] = (
+            contextvars.ContextVar(f"acb_session_{id(self)}", default=None)
+        )
+        self._watched_names: list[str] = []
         self._last_report: RunReport | None = None
+
+    def _current_state(self) -> RunSessionState:
+        """Return the ContextVar-isolated session state if active, else instance default."""
+        return self._active_session.get() or self._default_state
 
     @property
     def step_history(self) -> list[StepEvent]:
-        """Chronological list of step events emitted during the current run."""
-        return list(self._step_history)
+        """Chronological list of step events emitted during the current run/session."""
+        return list(self._current_state().step_history)
 
     @property
     def config(self) -> BreakerConfig:
@@ -98,214 +130,155 @@ class CircuitBreaker:
 
     @property
     def last_run(self) -> RunReport | None:
-        """
-        Report for the most recent completed run.
-
-        Call ``report()`` or ``reset()`` to generate/save the report.
-        """
+        """Report for the most recent completed run or closed session."""
         return self._last_report
+
+    def session(self) -> BreakerSession:
+        """
+        Return a context manager isolating telemetry for one concurrent execution.
+
+        Works with both `with cb.session():` and `async with cb.session():`.
+        """
+        return BreakerSession(self, tuple(self._watched_names))
 
     def watch(
         self,
-        node_fn: Callable[..., dict],
+        node_fn: Callable[..., Any],
         name: str | None = None,
-    ) -> Callable[..., dict]:
+    ) -> Callable[..., Any]:
         """
-        Wrap a LangGraph node function with circuit breaker monitoring.
+        Wrap a synchronous or asynchronous LangGraph node function with monitoring.
 
-        The returned function has the same signature as the original and
-        can be used directly with ``workflow.add_node()``.
-
-        Each watched node gets its own FSM, embedding history, and
-        similarity tracking — enabling per-node thrashing diagnostics.
-
-        Args:
-            node_fn: The original node function. Must accept a state dict
-                     and return a dict (standard LangGraph node signature).
-            name: Optional explicit name. Defaults to node_fn.__name__.
-
-        Returns:
-            A wrapped function with the same signature. Use this in
-            ``workflow.add_node("name", cb.watch(original_fn))``.
-
-        Example:
-            cb = CircuitBreaker()
-            workflow.add_node("researcher", cb.watch(researcher_fn))
+        Preserves function signature and coroutine semantics so `inspect.signature`
+        and `inspect.iscoroutinefunction` work identically inside LangGraph.
         """
-        node_name = name or getattr(node_fn, "__name__", f"node_{len(self._trackers)}")
+        node_name = name or getattr(node_fn, "__name__", f"node_{len(self._watched_names)}")
 
-        # Check watch_nodes filter
         if self._config.watch_nodes is not None and node_name not in self._config.watch_nodes:
             logger.debug(f"[CircuitBreaker] Skipping {node_name} — not in watch_nodes")
-            return node_fn  # return unwrapped
+            return node_fn
 
-        # Start timing on first watch() call
-        if self._start_time is None:
-            self._start_time = time.time()
+        if self._default_state.start_time is None:
+            self._default_state.start_time = time.time()
 
-        # Create per-node tracker with its own FSM
-        tracker = NodeTracker(
-            node_name=node_name,
-            state_machine=CircuitBreakerStateMachine(
-                half_open_threshold=self._config.half_open_threshold,
-                open_threshold=self._config.open_threshold,
-                enable_half_open=self._config.enable_half_open,
-            ),
-        )
-        self._trackers[node_name] = tracker
+        if node_name not in self._watched_names:
+            self._watched_names.append(node_name)
 
-        # Create the interceptor wrapper
+        tracker = self._default_state.get_or_create_tracker(node_name, self._config)
         interceptor = NodeInterceptor(
             node_name=node_name,
             original_fn=node_fn,
             config=self._config,
             embedder=self._embedder,
             tracker=tracker,
-            global_state=self._global_state,
-            step_history=self._step_history,
+            global_state=self._default_state.global_state,
+            step_history=self._default_state.step_history,
+            state_resolver=self._current_state,
         )
 
         logger.info(
             f"[CircuitBreaker] Watching node '{node_name}' | "
-            f"thresholds: HALF_OPEN≥{self._config.half_open_threshold}, "
-            f"OPEN≥{self._config.open_threshold} | "
+            f"thresholds: HALF_OPEN>={self._config.half_open_threshold}, "
+            f"OPEN>={self._config.open_threshold} | "
             f"window={self._config.similarity_window}"
         )
+        return make_watched_callable(node_fn, interceptor)
 
-        return interceptor
+    def _wrap_runnable(self, runnable: Any, node_name: str) -> None:
+        """Wrap sync `.func` and/or async `.afunc` on a LangGraph RunnableCallable."""
+        func = getattr(runnable, "func", None)
+        afunc = getattr(runnable, "afunc", None)
+
+        if func is not None:
+            watched_sync = self.watch(func, name=node_name)
+            runnable.func = watched_sync
+            # Sync LangGraph nodes populate afunc with run_in_executor(None, orig_func);
+            # replace afunc too so await graph.ainvoke(...) cannot bypass the breaker.
+            if afunc is not None:
+
+                @functools.wraps(watched_sync)
+                async def watched_executor(*args: Any, **kwargs: Any) -> Any:
+                    return await asyncio.to_thread(watched_sync, *args, **kwargs)
+
+                runnable.afunc = watched_executor
+            return
+
+        if afunc is not None:
+            if is_async_callable(afunc):
+                runnable.afunc = self.watch(afunc, name=node_name)
+            else:
+                watched_callable = self.watch(afunc, name=node_name)
+                runnable.afunc = watched_callable
 
     def wrap(self, graph: Any) -> Any:
         """
-        Wrap a LangGraph compiled graph or StateGraph with circuit breaker monitoring.
+        Wrap a compiled LangGraph graph or StateGraph builder with circuit breaker monitoring.
 
-        Automatically wraps every node in the graph (or those specified in
-        ``watch_nodes``) with circuit breaker tracking.
-
-        Args:
-            graph: A compiled LangGraph graph (CompiledStateGraph) or StateGraph builder.
-
-        Returns:
-            The wrapped graph, ready to be invoked or compiled.
-
-        Example:
-            cb = CircuitBreaker()
-            protected_graph = cb.wrap(my_compiled_graph)
-            result = protected_graph.invoke({"query": "..."})
-            report = cb.report()
+        Automatically wraps every node (or those listed in `watch_nodes`) for both
+        synchronous `invoke()` and asynchronous `ainvoke()` execution.
         """
-        # If it's a CompiledStateGraph (Pregel instance)
-        if hasattr(graph, "nodes") and isinstance(graph.nodes, dict):
-            for node_name, pregel_node in graph.nodes.items():
-                if node_name.startswith("__"):
-                    continue
-                if (
-                    self._config.watch_nodes is not None
-                    and node_name not in self._config.watch_nodes
-                ):
-                    continue
-                if hasattr(pregel_node, "bound"):
-                    if hasattr(pregel_node.bound, "func"):
-                        original_func = pregel_node.bound.func
-                        pregel_node.bound.func = self.watch(original_func, name=node_name)
-                    elif callable(pregel_node.bound):
-                        original_bound = pregel_node.bound
-                        pregel_node.bound = self.watch(original_bound, name=node_name)
-            return graph
+        if not hasattr(graph, "nodes") or not isinstance(graph.nodes, dict):
+            raise TypeError(
+                f"Expected a LangGraph StateGraph or CompiledStateGraph, got {type(graph).__name__}"
+            )
 
-        # If it's a StateGraph builder before compile()
-        if hasattr(graph, "nodes") and hasattr(graph, "compile"):
-            for node_name, spec in list(graph.nodes.items()):
-                if node_name.startswith("__"):
-                    continue
-                if (
-                    self._config.watch_nodes is not None
-                    and node_name not in self._config.watch_nodes
-                ):
-                    continue
-                runnable = getattr(spec, "runnable", None)
-                if runnable is not None and hasattr(runnable, "func"):
-                    runnable.func = self.watch(runnable.func, name=node_name)
-            return graph
+        is_builder = hasattr(graph, "compile")
+        for node_name, node_obj in list(graph.nodes.items()):
+            if node_name.startswith("__"):
+                continue
+            if self._config.watch_nodes is not None and node_name not in self._config.watch_nodes:
+                continue
 
-        raise TypeError(
-            f"Expected a LangGraph StateGraph or CompiledStateGraph, got {type(graph).__name__}"
-        )
+            if is_builder:
+                runnable = getattr(node_obj, "runnable", None)
+                if runnable is not None:
+                    self._wrap_runnable(runnable, node_name)
+            else:
+                bound = getattr(node_obj, "bound", None)
+                if bound is not None and (
+                    getattr(bound, "func", None) is not None
+                    or getattr(bound, "afunc", None) is not None
+                ):
+                    self._wrap_runnable(bound, node_name)
+                elif callable(bound):
+                    node_obj.bound = self.watch(bound, name=node_name)
+
+        return graph
 
     def report(self) -> RunReport:
-        """
-        Generate a RunReport from the current accumulated state.
-
-        Can be called at any time — during or after a run.
-
-        Returns:
-            RunReport with per-node breakdown.
-        """
-        duration_ms = 0.0
-        if self._start_time is not None:
-            duration_ms = (time.time() - self._start_time) * 1000
-
-        # Build per-node reports
-        node_reports: dict[str, NodeReport] = {}
-        total_tokens = TokenUsage()
-
-        for name, tracker in self._trackers.items():
-            node_reports[name] = NodeReport(
-                node_name=name,
-                call_count=tracker.call_count,
-                similarity_history=list(tracker.similarity_history),
-                token_usage=tracker.token_usage,
-                final_state=tracker.current_state,
-            )
-            total_tokens = total_tokens + tracker.token_usage
-
-        return RunReport(
-            breaker_triggered=self._global_state.get("triggered", False),
-            triggered_by=self._global_state.get("source"),
-            trigger_iteration=self._global_state.get("iteration"),
-            node_reports=node_reports,
-            total_tokens=total_tokens,
-            duration_ms=duration_ms,
-        )
+        """Generate a RunReport for the active session or default run."""
+        return self._current_state().build_report(time.time())
 
     def reset(self) -> RunReport:
-        """
-        Save the current run report and reset all state for a new run.
+        """Save the current default run report and reset state for a fresh sequential run."""
+        self._last_report = self._default_state.build_report(time.time())
 
-        Returns:
-            The RunReport for the run that just ended.
-        """
-        # Save current report
-        self._last_report = self.report()
-
-        # Reset all trackers (same objects, cleared state)
-        for tracker in self._trackers.values():
+        for tracker in self._default_state.trackers.values():
             tracker.reset()
 
-        # Reset global state
-        self._global_state.clear()
-        self._step_history.clear()
-        self._start_time = time.time()
+        self._default_state.global_state.clear()
+        self._default_state.step_history.clear()
+        self._default_state.start_time = time.time()
 
         logger.info("[CircuitBreaker] Reset — ready for new run.")
         return self._last_report
 
     @property
     def is_triggered(self) -> bool:
-        """True if the circuit breaker has fired during the current run."""
-        return self._global_state.get("triggered", False)
+        """True if the circuit breaker fired during the active run/session."""
+        return bool(self._current_state().global_state.get("triggered", False))
 
     @property
     def triggered_by(self) -> str | None:
-        """Name of the node that triggered the breaker (None if not triggered)."""
-        return self._global_state.get("source")
+        """Name of the node that triggered the breaker in the active run/session."""
+        src = self._current_state().global_state.get("source")
+        return str(src) if src is not None else None
 
     def __repr__(self) -> str:
-        watched = list(self._trackers.keys())
-        triggered = self.is_triggered
         return (
             f"CircuitBreaker("
-            f"watching={watched}, "
-            f"triggered={triggered}, "
+            f"watching={self._watched_names}, "
+            f"triggered={self.is_triggered}, "
             f"window={self._config.similarity_window}, "
             f"thresholds=[{self._config.half_open_threshold}, "
             f"{self._config.open_threshold}])"

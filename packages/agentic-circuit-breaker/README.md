@@ -21,10 +21,15 @@ Lightweight middleware that detects and interrupts **semantic thrashing loops** 
 
 ## Installation
 
-*(Local installation from source while PyPI packaging is being finalized):*
-
 ```bash
+# Direct install from GitHub
+pip install "git+https://github.com/artnharsh/agentic-circuit-breaker.git#subdirectory=packages/agentic-circuit-breaker"
+
+# Or editable install from local clone
 pip install -e packages/agentic-circuit-breaker
+
+# Once published to PyPI:
+# pip install agentic-circuit-breaker
 ```
 
 ---
@@ -67,6 +72,7 @@ def after_critic(state: MyState) -> str:
         return "writer"
     return "writer" if state.get("done") else "researcher"
 
+
 cb = CircuitBreaker()
 workflow = StateGraph(MyState)
 workflow.add_node("researcher", cb.watch(researcher_node, name="researcher"))
@@ -76,7 +82,27 @@ workflow.add_conditional_edges("critic", after_critic)
 graph = workflow.compile()
 ```
 
-Reuse a single `CircuitBreaker` instance safely across requests by calling `cb.reset()`.
+Reuse a single `CircuitBreaker` instance safely across sequential runs with `cb.reset()`, or run concurrent FastAPI / async requests safely against a shared compiled graph using `cb.session()`:
+
+### Option 3: Async Nodes & Concurrent Sessions (`ainvoke` + `cb.session`)
+
+```python
+cb = CircuitBreaker(half_open_threshold=0.85, open_threshold=0.95)
+
+
+async def researcher_node(state: MyState) -> dict: ...
+
+
+workflow = StateGraph(MyState)
+workflow.add_node("researcher", cb.watch(researcher_node, name="researcher"))
+# ... or call cb.wrap(graph) on any sync/async compiled graph ...
+protected_graph = workflow.compile()
+
+# Isolated per-request state across concurrent asyncio tasks
+async with cb.session() as session:
+    result = await protected_graph.ainvoke({"query": "Your query"})
+    report = session.report()
+```
 
 ---
 

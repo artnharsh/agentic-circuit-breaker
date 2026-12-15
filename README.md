@@ -77,15 +77,17 @@ Verified against a real multi-agent web-search query (`Verify and list the exact
 
 ## Using `agentic-circuit-breaker` in Your Own LangGraph App
 
-### Option 1: Install From This Repository
-*(Public PyPI publishing is the upcoming milestone; install locally via editable mode or directly from git.)*
+### Option 1: Install the Library
 
 ```bash
-# Editable install from a cloned copy of this repository
+# Install directly from GitHub
+pip install "git+https://github.com/artnharsh/agentic-circuit-breaker.git#subdirectory=packages/agentic-circuit-breaker"
+
+# Or editable install from a cloned repository
 pip install -e packages/agentic-circuit-breaker
 
-# Or via uv
-uv add --editable ./packages/agentic-circuit-breaker
+# Once published to PyPI:
+# pip install agentic-circuit-breaker
 ```
 
 ### Option 2: Wrap Any Compiled Graph (`cb.wrap`)
@@ -292,6 +294,23 @@ make lint
 # Typecheck & production build for the React dashboard
 npm --prefix apps/dashboard run typecheck
 npm --prefix apps/dashboard run build
+```
+
+---
+
+## Building & Publishing the Standalone Package
+
+A GitHub Actions release workflow is configured at [`.github/workflows/publish-library.yml`](file:///home/xcaliber/Projects/agentic-circuit-breaker/.github/workflows/publish-library.yml) using PyPI Trusted Publishing (OIDC):
+
+```bash
+# Build wheel + source distribution locally into dist/agentic-circuit-breaker/
+make build-lib
+
+# Option A: Automated release via GitHub Actions (configure Trusted Publisher on pypi.org / test.pypi.org)
+git tag v0.1.0 && git push origin v0.1.0
+
+# Option B: Direct upload with a PyPI API token
+uv publish dist/agentic-circuit-breaker/* --token "$PYPI_TOKEN"
 ```
 
 ---
