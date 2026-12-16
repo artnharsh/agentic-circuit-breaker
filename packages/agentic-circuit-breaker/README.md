@@ -1,5 +1,6 @@
 # agentic-circuit-breaker
 
+[![PyPI version](https://img.shields.io/pypi/v/agentic-circuit-breaker.svg)](https://pypi.org/project/agentic-circuit-breaker/)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -12,14 +13,11 @@ Lightweight middleware that detects and interrupts **semantic thrashing loops** 
 *(Recommended inside a project virtual environment.)*
 
 ```bash
-# Install from GitHub
-pip install "git+https://github.com/artnharsh/agentic-circuit-breaker.git#subdirectory=packages/agentic-circuit-breaker"
+# Install from PyPI
+pip install agentic-circuit-breaker
 
-# Or preview build from TestPyPI
-pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ agentic-circuit-breaker
-
-# Or editable from source
-pip install -e packages/agentic-circuit-breaker
+# Or editable install from source
+# pip install -e packages/agentic-circuit-breaker
 ```
 
 ---

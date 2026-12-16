@@ -1,5 +1,6 @@
 # Agentic Circuit Breaker
 
+[![PyPI version](https://img.shields.io/pypi/v/agentic-circuit-breaker.svg)](https://pypi.org/project/agentic-circuit-breaker/)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![LangGraph](https://img.shields.io/badge/orchestration-LangGraph-orange.svg)](https://github.com/langchain-ai/langgraph)
 [![React 19 + Vite](https://img.shields.io/badge/dashboard-React%2019%20+%20Vite-61dafb.svg)](apps/dashboard)
@@ -20,14 +21,12 @@ Real-time middleware that detects and interrupts **semantic thrashing loops** in
 ```bash
 python -m venv .venv && source .venv/bin/activate
 
-# Install from GitHub
-pip install "git+https://github.com/artnharsh/agentic-circuit-breaker.git#subdirectory=packages/agentic-circuit-breaker"
+# Install from PyPI
+pip install agentic-circuit-breaker
 
-# Or from TestPyPI (preview build)
-pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ agentic-circuit-breaker
-
-# Or editable from a local clone
-pip install -e packages/agentic-circuit-breaker
+# Or install directly from GitHub / local source
+# pip install "git+https://github.com/artnharsh/agentic-circuit-breaker.git#subdirectory=packages/agentic-circuit-breaker"
+# pip install -e packages/agentic-circuit-breaker
 ```
 
 ### Quickstart
